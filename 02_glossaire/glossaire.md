@@ -62,7 +62,7 @@ Détail complet, avec ce que chaque service traite dans les données : [`service
 |---|---|
 | **DPE-STPP-DT** | Direction de la Propreté et de l'Eau. STPP : vraisemblablement le service technique de la propreté ; DT : probablement ses divisions territoriales (non confirmé). |
 | **graffitis** | Service d'enlèvement des graffitis. |
-| **Ramen** | Service de collecte des encombrants. N'apparaît plus après 2024 (à vérifier). |
+| **Ramen** | Service de collecte des encombrants. Absent après 2024 (repris par DPE-STPP-DT) : regroupé avec DPE-STPP-DT dans le projet. |
 | **DVD** | Direction de la Voirie et des Déplacements. |
 | **SMEP** | Nom complet non trouvé ; traite presque uniquement le mobilier urbain. |
 | **DPMP** | Direction de la Police municipale et de la Prévention. |
