@@ -1,0 +1,19 @@
+# --- Données : trop volumineuses pour GitHub (limite 100 Mo par fichier) ---
+# Les CSV bruts se téléchargent sur data.gouv.fr (voir src/README.md)
+src/*.csv
+# Les données nettoyées se recréent en relançant les notebooks
+data/*
+!data/README.md
+
+# --- Secrets : ne JAMAIS publier de clé d'API ---
+.env
+*.key
+
+# --- Fichiers techniques ---
+.DS_Store
+.vscode/
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+mlruns/
+mlflow_runs/
