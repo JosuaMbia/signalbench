@@ -54,6 +54,22 @@
 | **MLflow** | Outil qui enregistre chaque essai de modèle : paramètres, scores, versions. |
 | **Dérive** | Le comportement réel s'éloigne de ce que le modèle a appris (par exemple après une nouvelle version d'un LLM). |
 
+## Services de la Ville de Paris (routage)
+
+Détail complet, avec ce que chaque service traite dans les données : [`services_dans_ma_rue.pdf`](services_dans_ma_rue.pdf).
+
+| Sigle | Signification |
+|---|---|
+| **DPE-STPP-DT** | Direction de la Propreté et de l'Eau. STPP : vraisemblablement le service technique de la propreté ; DT : probablement ses divisions territoriales (non confirmé). |
+| **graffitis** | Service d'enlèvement des graffitis. |
+| **Ramen** | Service de collecte des encombrants. N'apparaît plus après 2024 (à vérifier). |
+| **DVD** | Direction de la Voirie et des Déplacements. |
+| **SMEP** | Nom complet non trouvé ; traite presque uniquement le mobilier urbain. |
+| **DPMP** | Direction de la Police municipale et de la Prévention. |
+| **CIELIS** | Marché de l'éclairage public et de la signalisation lumineuse (Citelum et Eiffage). |
+| **DEVE** | Direction des Espaces Verts et de l'Environnement. |
+| **Autre service** | Regroupement des petits services et partenaires (La Poste, Enedis, GRDF, JCDecaux…). |
+
 ## Architecture
 
 | Terme | Définition |

@@ -18,10 +18,12 @@ IA price/
 │   └── fiches/                        #    Fiches de synthèse en PDF à partager
 │
 ├── 02_glossaire/
-│   └── glossaire.md                   # Tous les concepts du projet (à garder sous la main)
+│   ├── glossaire.md                   # Tous les concepts du projet (à garder sous la main)
+│   └── services_dans_ma_rue.pdf       # Les services cibles du routage : ce qu'ils sont, ce qu'ils traitent
 │
 ├── 03_notebooks/                      # Le travail, dans l'ordre
-│   └── 01_etl_signalements.ipynb      #    Nettoyage et assemblage des 3 années
+│   ├── 01_etl_signalements.ipynb      #    Nettoyage et assemblage des 3 années
+│   └── 02_jeu_de_test.ipynb           #    Tirage équilibré et messages d'habitants
 │
 ├── data/                              # Données nettoyées, créées par les notebooks
 │   └── README.md
