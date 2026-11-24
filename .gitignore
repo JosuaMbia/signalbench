@@ -1,19 +1,26 @@
-# --- Données : trop volumineuses pour GitHub (limite 100 Mo par fichier) ---
-# Les CSV bruts se téléchargent sur data.gouv.fr (voir src/README.md)
-src/*.csv
-# Les données nettoyées se recréent en relançant les notebooks
-data/*
-!data/README.md
+# --- Données volumineuses : jamais sur GitHub ---
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+# data/reference/ et data/benchmark/ SONT versionnés : ils sont légers et partagés avec l'équipe
 
-# --- Secrets : ne JAMAIS publier de clé d'API ---
+# --- Modèles entraînés (plusieurs centaines de Mo) ---
+models/*
+!models/README.md
+
+# --- Secrets ---
 .env
 *.key
 
-# --- Fichiers techniques ---
-.DS_Store
-.vscode/
-.ipynb_checkpoints/
+# --- Python et notebooks ---
 __pycache__/
 *.pyc
+.ipynb_checkpoints/
+*.egg-info/
+
+# --- Outils ---
+.DS_Store
+.vscode/
 mlruns/
 mlflow_runs/

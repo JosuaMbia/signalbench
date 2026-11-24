@@ -1,0 +1,10 @@
+service;libelle_public;destinataire;delai_standard;delai_urgent;source
+DPE-STPP-DT;Service de la propreté;au service de la propreté de votre arrondissement;sous 3 jours ouvrés;sous 24 heures;exemple à valider par la mairie
+graffitis;Service d'enlèvement des graffitis;au service d'enlèvement des graffitis;sous 10 jours ouvrés;sous 48 heures;exemple à valider par la mairie
+DVD;Service de la voirie;au service de la voirie;sous 15 jours ouvrés;sous 48 heures;exemple à valider par la mairie
+SMEP;Service du mobilier urbain;au service du mobilier urbain;sous 15 jours ouvrés;sous 48 heures;exemple à valider par la mairie
+DPMP-Divisions;Police municipale;à la police municipale;sous 7 jours ouvrés;dans la journée;exemple à valider par la mairie
+DPMP-SCOP;Police municipale;à la police municipale;sous 7 jours ouvrés;dans la journée;exemple à valider par la mairie
+CIELIS;Service de l'éclairage public;au service de l'éclairage public;sous 5 jours ouvrés;sous 24 heures;exemple à valider par la mairie
+DEVE;Service des espaces verts;au service des espaces verts;sous 15 jours ouvrés;sous 48 heures;exemple à valider par la mairie
+Autre service;Service compétent;au service compétent;selon le service concerné;selon le service concerné;exemple à valider par la mairie

@@ -1,0 +1,25 @@
+# Données
+pandas>=2.2
+pyarrow>=15
+numpy>=1.26
+tabulate>=0.9
+
+# Graphiques
+matplotlib>=3.8
+
+# Appels aux LLM (Ollama)
+requests>=2.31
+
+# Machine learning
+scikit-learn>=1.4
+torch>=2.3                 # utilise la carte graphique du Mac (mps)
+transformers>=4.44
+sentencepiece>=0.2         # tokenizer de CamemBERT
+protobuf>=4
+
+# Notebook
+jupyter>=1.0
+ipykernel>=6.29
+
+# Démo web
+streamlit>=1.36

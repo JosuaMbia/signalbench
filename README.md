@@ -1,65 +1,152 @@
-# IA Price : comparateur de coûts IA pour les mairies
+# SignalBench
 
-Projet de certification **Architecte en IA** (Jedha).
+**Quel LLM répond le mieux aux signalements des habitants d'une mairie ?**
 
-Un outil qui prédit ce que coûtera un chatbot de traitement des signalements d'habitants, et qui recommande le LLM le moins cher qui reste fiable. Les données de référence sont les signalements réels de l'application **Dans Ma Rue** de la Ville de Paris.
+SignalBench est un banc d'essai de chatbots pour les mairies. Un riverain signale un problème dans l'espace public (« un matelas bloque le trottoir rue du Temple ») ; le chatbot le **classe**, l'**oriente vers le bon service**, évalue l'**urgence** et **répond** au riverain en lui indiquant le service et le délai de traitement.
 
-## Arborescence
+Le projet compare **4 LLM open source hébergés en local** (avec Ollama) et **un modèle spécialisé entraîné par l'équipe** (CamemBERT), sur des signalements réels de la Ville de Paris.
+
+> Projet de certification **Architecte en Intelligence Artificielle** · Jedha
+
+---
+
+## Les questions auxquelles le projet répond
+
+1. Parmi les LLM qu'une mairie peut héberger elle-même, **lequel classe et oriente le mieux** les signalements ?
+2. **Lequel répond le mieux** au riverain (politesse, fidélité, sans rien inventer) ?
+3. Un **petit modèle spécialisé** (CamemBERT, 110 millions de paramètres) peut-il trier aussi bien qu'un LLM, plus vite ?
+4. **Bonus** : combien coûteraient ces modèles via une API payante ?
+
+## Résultats
+
+> À compléter à la fin de l'étape 8 (voir `reports/resultats.md`).
+
+| Modèle | F1 macro catégorie | Précision service | Note du juge (/5) | Temps de réponse |
+|---|---|---|---|---|
+| Mistral Small 3.2 | | | | |
+| gpt-oss 20B | | | | |
+| Gemma 4 12B | | | | |
+| Llama 3.1 8B | | | | |
+| CamemBERT (entraîné) | | | non applicable | |
+
+---
+
+## Démarrage rapide
+
+```bash
+# 1. Récupérer le projet
+git clone https://github.com/Melk-cmd/signalbench.git
+cd signalbench
+
+# 2. Environnement Python
+conda create -n signalbench python=3.11 -y
+conda activate signalbench
+pip install -r requirements.txt
+python -m ipykernel install --user --name signalbench --display-name "Python (signalbench)"
+
+# 3. Ollama et les modèles (environ 60 Go)
+brew install ollama            # ou https://ollama.com/download
+ollama serve                   # dans un Terminal à part, à laisser ouvert
+ollama pull mistral-small3.2
+ollama pull gpt-oss:20b
+ollama pull gemma4
+ollama pull llama3.1:8b
+ollama pull qwen3.5:9b         # générateur des messages
+ollama pull qwen3.6:27b        # juge des réponses
+
+# 4. Données : télécharger le CSV 2026 de « Dans Ma Rue » sur data.gouv.fr
+#    et l'enregistrer sous data/raw/dans-ma-rue-2026.csv
+
+# 5. Ouvrir le guide pas à pas
+code notebooks/signalbench_pas_a_pas.ipynb
+```
+
+Tester le chatbot sur un message :
+
+```bash
+PYTHONPATH=src python -m signalbench.chatbot "Le lampadaire de ma rue est éteint depuis une semaine" --modele gemma4
+```
+
+Démo web pour la soutenance :
+
+```bash
+streamlit run app/demo_chatbot.py
+```
+
+---
+
+## Organisation du dépôt
 
 ```
-IA price/
+signalbench/
+├── README.md                      Ce fichier
+├── requirements.txt               Bibliothèques Python
+├── .env.example                   Modèle de fichier de secrets (à copier en .env)
 │
-├── README.md                          # Ce fichier : présentation et arborescence
+├── notebooks/
+│   └── signalbench_pas_a_pas.ipynb   LE guide : toutes les étapes, cellule par cellule
 │
-├── 01_enonce/                         # À lire en premier
-│   ├── projet_fr.md                   #    Description complète du projet (français)
-│   ├── projet_en.md                   #    Full project description (english)
-│   ├── livrables.md                   #    Détail des livrables attendus
-│   └── fiches/                        #    Fiches de synthèse en PDF à partager
+├── src/signalbench/               Code réutilisable
+│   ├── config.py                  Chemins et modèles (à modifier ici, une seule fois)
+│   └── chatbot.py                 Le chatbot : classe, route, répond, annonce le délai
 │
-├── 02_glossaire/
-│   ├── glossaire.md                   # Tous les concepts du projet (à garder sous la main)
-│   └── services_dans_ma_rue.pdf       # Les services cibles du routage : ce qu'ils sont, ce qu'ils traitent
+├── app/
+│   └── demo_chatbot.py            Démo web (Streamlit)
 │
-├── 03_notebooks/                      # Le travail, dans l'ordre
-│   ├── 01_etl_signalements.ipynb      #    Nettoyage et assemblage des 3 années
-│   └── 02_jeu_de_test.ipynb           #    Tirage équilibré et messages d'habitants
+├── data/
+│   ├── raw/                       CSV Dans Ma Rue (non versionné, trop gros)
+│   ├── processed/                 Signalements nettoyés (non versionné, recréé par le notebook)
+│   ├── reference/                 Catégories, services, fiches et délais (versionné)
+│   └── benchmark/                 Messages, réponses des LLM, notes du juge (versionné et partagé)
 │
-├── data/                              # Données nettoyées, créées par les notebooks
-│   └── README.md
+├── models/                        CamemBERT entraîné (non versionné)
 │
-├── diagrams/
-│   ├── png/                           # Schémas exportés en image
-│   └── pdf/                           # Schémas en PDF
+├── reports/
+│   ├── figures/                   Graphiques produits par le notebook
+│   └── resultats.md               Résultats et recommandation (à compléter)
 │
-├── sql/
-│   └── ia_price_schema.sql            # DDL PostgreSQL (CREATE TABLE) du journal d'appels
+├── docs/
+│   ├── projet.md                  Description complète du projet
+│   ├── livrables.md               Livrables attendus pour la certification
+│   ├── glossaire.md               Tous les termes du projet
+│   ├── services_dans_ma_rue.pdf   Les services de la Ville : sigles et rôle
+│   ├── etapes/                    Journal de bord : un fichier par étape, à remplir
+│   └── archives/                  Documents de l'ancienne version (IA Price)
 │
-└── src/                               # Données brutes, jamais modifiées
-    ├── dans-ma-rue 2024.csv
-    ├── dans-ma-rue 2025.csv
-    └── dans-ma-rue 2026.csv
+└── scripts/
+    └── migration_vers_signalbench.sh   Réorganisation depuis l'ancienne version (à lancer une fois)
 ```
 
-## Ordre de lecture
+## Les étapes du projet
 
-1. `01_enonce/projet_fr.md` pour comprendre le projet
-2. `02_glossaire/glossaire.md` en cas de doute sur un terme
-3. `diagrams/png/schema_projet.png` pour la vue d'ensemble
-4. Les notebooks de `03_notebooks/`, dans l'ordre de leur numéro
+Chaque étape correspond à une partie du notebook et à un journal dans `docs/etapes/`.
 
-## Avancement
+| Étape | Contenu | Journal | Statut |
+|---|---|---|---|
+| 0 | Installation : Python, Ollama, modèles | `docs/etapes/00_installation.md` | À faire |
+| 1 | Données : chargement et nettoyage Dans Ma Rue 2026 | `docs/etapes/01_donnees.md` | À faire |
+| 2 | Grille de référence : catégories, services, délais | `docs/etapes/02_grille.md` | À faire |
+| 3 | Messages d'habitants générés par Qwen | `docs/etapes/03_messages.md` | À faire |
+| 4 | Banc d'essai des 4 LLM | `docs/etapes/04_banc_essai.md` | À faire |
+| 5 | Évaluation de la performance | `docs/etapes/05_evaluation.md` | À faire |
+| 6 | Modèle entraîné : TF-IDF et CamemBERT | `docs/etapes/06_camembert.md` | À faire |
+| 7 | Bonus : coût via API | `docs/etapes/07_cout.md` | À faire |
+| 8 | Synthèse et recommandation | `docs/etapes/08_synthese.md` | À faire |
 
-| Étape | Notebook | Statut |
-|---|---|---|
-| 1. ETL des signalements | `01_etl_signalements.ipynb` | Fait |
-| 2. Jeu de test et messages d'habitants | `02_jeu_de_test.ipynb` | À faire |
-| 3. Collecte des appels aux LLM | `03_collecte_appels.ipynb` | À faire |
-| 4. Exploration du journal d'appels | `04_exploration.ipynb` | À faire |
-| 5. Modèle de coût | `05_modele_cout.ipynb` | À faire |
-| 6. Modèle de fiabilité (option) | `06_modele_fiabilite.ipynb` | À faire |
-| 7. Résultat et preuve finale | `07_resultats.ipynb` | À faire |
+## Travailler à plusieurs
 
-## Source des données
+- **Une seule personne lance les étapes longues** (3 et 4) ; les résultats sont dans `data/benchmark/` et partagés par Git. Les autres travaillent directement dessus (étapes 5 à 8).
+- **Une branche par tâche**, fusionnée par *pull request*.
+- **Un notebook = une personne à la fois** ; vider les sorties avant d'envoyer (*Clear All Outputs*).
+- **Aucun secret dans le code** : les clés éventuelles vont dans `.env`, jamais envoyé sur GitHub.
 
-Ville de Paris, *Dans Ma Rue - Anomalies signalées*, publié sur data.gouv.fr sous licence **ODbL** (Open Database License) : la source doit être citée, et toute base dérivée republiée doit l'être sous la même licence.
+## Données et licence
+
+- **Données** : Ville de Paris, *Dans Ma Rue - Anomalies signalées*, data.gouv.fr, licence **ODbL** (citer la source ; toute base dérivée republiée l'est sous la même licence).
+- **Messages d'habitants** : synthétiques, générés à partir des signalements réels (le jeu ouvert ne contient pas le texte des riverains).
+- **Délais annoncés** : exemples à faire valider par une mairie (`data/reference/referentiel_services.csv`).
+- **Licence du code** : à choisir par l'équipe (par exemple MIT).
+
+## Équipe
+
+À compléter.
