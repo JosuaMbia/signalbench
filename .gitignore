@@ -14,6 +14,8 @@ models/*
 *.key
 
 # --- Python et notebooks ---
+# environnement uv : propre à chaque Mac (uv.lock, lui, est partagé)
+.venv/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/

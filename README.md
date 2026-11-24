@@ -38,10 +38,10 @@ Le projet compare **4 LLM open source hébergés en local** (avec Ollama) et **u
 git clone https://github.com/Melk-cmd/signalbench.git
 cd signalbench
 
-# 2. Environnement Python
-conda create -n signalbench python=3.11 -y
-conda activate signalbench
-pip install -r requirements.txt
+# 2. Environnement Python avec uv (versions exactes fixées par uv.lock)
+brew install uv                # une seule fois sur le Mac
+uv sync                        # crée .venv/ avec Python 3.11 et toutes les bibliothèques
+source .venv/bin/activate
 python -m ipykernel install --user --name signalbench --display-name "Python (signalbench)"
 
 # 3. Ollama et les modèles (environ 60 Go)
@@ -64,14 +64,22 @@ code notebooks/signalbench_pas_a_pas.ipynb
 Tester le chatbot sur un message :
 
 ```bash
-PYTHONPATH=src python -m signalbench.chatbot "Le lampadaire de ma rue est éteint depuis une semaine" --modele gemma4
+uv run python -m signalbench.chatbot "Le lampadaire de ma rue est éteint depuis une semaine" --modele gemma4
 ```
 
 Démo web pour la soutenance :
 
 ```bash
-streamlit run app/demo_chatbot.py
+uv run streamlit run app/demo_chatbot.py
 ```
+
+Les commandes uv utiles :
+
+| Je veux… | Commande |
+|---|---|
+| installer ou mettre à jour l'environnement (après un `git pull`) | `uv sync` |
+| ajouter une bibliothèque | `uv add <nom>` |
+| lancer une commande dans l'environnement | `uv run <commande>` |
 
 ---
 
@@ -80,7 +88,10 @@ streamlit run app/demo_chatbot.py
 ```
 signalbench/
 ├── README.md                      Ce fichier
-├── requirements.txt               Bibliothèques Python
+├── pyproject.toml                 Projet et bibliothèques Python (lu par uv)
+├── uv.lock                        Versions exactes, identiques pour toute l'équipe (créé par uv)
+├── .python-version                Version de Python du projet (3.11)
+├── requirements.txt               Même liste de bibliothèques, pour qui n'utilise pas uv
 ├── .env.example                   Modèle de fichier de secrets (à copier en .env)
 │
 ├── notebooks/
@@ -136,6 +147,8 @@ Chaque étape correspond à une partie du notebook et à un journal dans `docs/e
 ## Travailler à plusieurs
 
 - **Une seule personne lance les étapes longues** (3 et 4) ; les résultats sont dans `data/benchmark/` et partagés par Git. Les autres travaillent directement dessus (étapes 5 à 8).
+- **Après chaque `git pull`** : `uv sync`, pour avoir les mêmes bibliothèques que les autres.
+- **Nouvelle bibliothèque** : `uv add <nom>`, puis envoyer `pyproject.toml` et `uv.lock` (jamais de `pip install` seul).
 - **Une branche par tâche**, fusionnée par *pull request*.
 - **Un notebook = une personne à la fois** ; vider les sorties avant d'envoyer (*Clear All Outputs*).
 - **Aucun secret dans le code** : les clés éventuelles vont dans `.env`, jamais envoyé sur GitHub.
