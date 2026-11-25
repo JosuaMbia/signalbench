@@ -1,0 +1,58 @@
+{
+  // Tâches partagées par l'équipe. Dans VS Code : Terminal > Exécuter la tâche...
+  // (ou Ctrl+Maj+P / Cmd+Maj+P puis « Tâches : Exécuter la tâche »).
+  // Docker Desktop doit être lancé. Mode d'emploi : docs/infrastructure.md
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Infra : démarrer (PostgreSQL, MLflow, démo)",
+      "type": "shell",
+      "command": "docker compose up -d --build --wait",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Infra : arrêter (les données sont gardées)",
+      "type": "shell",
+      "command": "docker compose down",
+      "problemMatcher": []
+    },
+    {
+      "label": "Infra : état des services",
+      "type": "shell",
+      "command": "docker compose ps",
+      "problemMatcher": []
+    },
+    {
+      "label": "Infra : journaux en direct",
+      "type": "shell",
+      "command": "docker compose logs -f --tail 50",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Infra : vérifier que tout répond",
+      "type": "shell",
+      "command": "uv run python scripts/verifier_infra.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "Données : charger les CSV dans PostgreSQL",
+      "type": "shell",
+      "command": "uv run python scripts/charger_base.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "MLflow : envoyer les résultats du projet",
+      "type": "shell",
+      "command": "uv run python scripts/journaliser_mlflow.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "Infra : tout effacer (volumes compris, irréversible)",
+      "type": "shell",
+      "command": "docker compose down -v",
+      "problemMatcher": []
+    }
+  ]
+}

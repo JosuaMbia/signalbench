@@ -1,0 +1,94 @@
+# =============================================================================
+# SignalBench : les services locaux du projet
+#
+#   db      PostgreSQL 16  -> base "signalbench" (données du banc d'essai)
+#                             base "mlflow"      (mémoire du serveur MLflow)
+#   mlflow  serveur MLflow -> suivi des expériences, interface web
+#   app     démo Streamlit -> le chatbot, qui appelle Ollama resté sur la machine
+#
+# Démarrer :  docker compose up -d --build      (ou tâche VS Code « Infra : démarrer »)
+# Arrêter  :  docker compose down               (les données restent dans les volumes)
+# Tout effacer (volumes compris) :  docker compose down -v
+#
+# Les valeurs ${...} viennent du fichier .env (copie de .env.example).
+# Sans fichier .env, les valeurs par défaut écrites ici s'appliquent.
+# Mode d'emploi complet : docs/infrastructure.md
+# =============================================================================
+name: signalbench
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # La base de données. Dans compose, le nom du service ("db") sert d'adresse
+  # aux autres conteneurs.
+  # ---------------------------------------------------------------------------
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-signalbench}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-signalbench}
+      POSTGRES_DB: ${POSTGRES_DB:-signalbench}
+    ports:
+      - "127.0.0.1:${PORT_POSTGRES:-5435}:5432"      # port du PC : port du conteneur
+    volumes:
+      - db_data:/var/lib/postgresql/data             # les données survivent à l'arrêt du conteneur
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro   # exécuté au tout premier démarrage
+    healthcheck:
+      # "-h 127.0.0.1" : pendant l'initialisation (création de la base mlflow), Postgres
+      # n'écoute pas encore sur le réseau. La base n'est donc "saine" qu'une fois prête.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # ---------------------------------------------------------------------------
+  # Le serveur MLflow (image construite depuis docker/mlflow/Dockerfile).
+  #   - paramètres et métriques : dans la base "mlflow" de Postgres (backend store)
+  #   - fichiers et modèles     : dans le volume mlflow_artifacts (artifact store)
+  # ---------------------------------------------------------------------------
+  mlflow:
+    build: ./docker/mlflow
+    environment:
+      BACKEND_STORE_URI: postgresql+psycopg2://${POSTGRES_USER:-signalbench}:${POSTGRES_PASSWORD:-signalbench}@db:5432/mlflow
+    ports:
+      - "127.0.0.1:${PORT_MLFLOW:-5050}:5000"
+    volumes:
+      - mlflow_artifacts:/mlflow/artifacts
+    depends_on:
+      db:
+        condition: service_healthy                   # attendre que Postgres réponde vraiment
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # ---------------------------------------------------------------------------
+  # La démo Streamlit du chatbot (image construite depuis ./Dockerfile).
+  # Ollama reste installé sur la machine : un conteneur n'a pas accès à la carte
+  # graphique du Mac. Le conteneur le joint par "host.docker.internal".
+  # ---------------------------------------------------------------------------
+  app:
+    build: .
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL_CONTENEUR:-http://host.docker.internal:11434}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-signalbench}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-signalbench}
+      POSTGRES_DB: ${POSTGRES_DB:-signalbench}
+    ports:
+      - "127.0.0.1:${PORT_DEMO:-8501}:8501"
+    volumes:
+      - ./data:/app/data                             # la grille et les CSV du banc d'essai
+    extra_hosts:
+      - "host.docker.internal:host-gateway"          # nécessaire sous Linux, sans effet ailleurs
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:
+  mlflow_artifacts:

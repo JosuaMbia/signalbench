@@ -4,12 +4,31 @@ Configuration centrale du projet : chemins des dossiers et modèles utilisés.
 Pour changer un modèle ou un chemin, on le change ICI, une seule fois :
 le notebook, le chatbot et la démo lisent tous ce fichier.
 """
+import os
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
 # Chemins (calculés à partir de l'emplacement de ce fichier : src/signalbench/config.py)
 # ---------------------------------------------------------------------------
 ROOT = Path(__file__).resolve().parents[2]            # racine du dépôt signalbench/
+
+
+def _charger_env(fichier: Path) -> None:
+    """Lit le fichier .env (s'il existe) et en fait des variables d'environnement.
+
+    Une variable déjà définie n'est jamais écrasée : dans un conteneur Docker,
+    ce sont les valeurs données par docker-compose.yml qui comptent.
+    """
+    if not fichier.exists():
+        return
+    for ligne in fichier.read_text(encoding="utf-8").splitlines():
+        ligne = ligne.strip()
+        if ligne and not ligne.startswith("#") and "=" in ligne:
+            nom, valeur = ligne.split("=", 1)
+            os.environ.setdefault(nom.strip(), valeur.strip().strip('"').strip("'"))
+
+
+_charger_env(ROOT / ".env")
 
 DATA_RAW = ROOT / "data" / "raw"                      # CSV Dans Ma Rue téléchargé (non versionné)
 DATA_PROCESSED = ROOT / "data" / "processed"          # signalements nettoyés (non versionné)
@@ -23,7 +42,24 @@ FICHIER_SIGNALEMENTS = DATA_RAW / "dans-ma-rue-2026.csv"
 # ---------------------------------------------------------------------------
 # Ollama : les LLM tournent sur le Mac
 # ---------------------------------------------------------------------------
-OLLAMA_URL = "http://localhost:11434"
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")   # modifiable dans .env
+
+# ---------------------------------------------------------------------------
+# Services locaux lancés par docker-compose.yml (voir docs/infrastructure.md)
+# Les valeurs viennent du fichier .env ; sans .env, les valeurs par défaut s'appliquent.
+# On écrit 127.0.0.1 et non localhost : sous Windows, localhost ajoute 2 s à chaque connexion.
+# ---------------------------------------------------------------------------
+MLFLOW_TRACKING_URI = (os.getenv("MLFLOW_TRACKING_URI")
+                       or f"http://127.0.0.1:{os.getenv('PORT_MLFLOW', '5050')}")
+MLFLOW_EXPERIENCE = "signalbench"                     # nom de l'expérience dans MLflow
+
+DATABASE_URL = (
+    "postgresql+psycopg2://"
+    f"{os.getenv('POSTGRES_USER', 'signalbench')}:{os.getenv('POSTGRES_PASSWORD', 'signalbench')}"
+    f"@{os.getenv('POSTGRES_HOST', '127.0.0.1')}"
+    f":{os.getenv('POSTGRES_PORT') or os.getenv('PORT_POSTGRES', '5435')}"
+    f"/{os.getenv('POSTGRES_DB', 'signalbench')}"
+)
 
 # Les 4 LLM comparés : 4 éditeurs différents, 4 tailles différentes.
 # Clé = nom exact dans Ollama (commande `ollama pull <nom>`), valeur = description.

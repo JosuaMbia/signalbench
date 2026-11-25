@@ -31,6 +31,11 @@ dependencies = [
     "ipykernel>=6.29",
     # Démo web
     "streamlit>=1.36",
+    # Suivi des expériences (même version que le serveur : docker/mlflow/Dockerfile)
+    "mlflow==3.18.0",
+    # Base PostgreSQL
+    "sqlalchemy>=2.0",
+    "psycopg2-binary>=2.9",
 ]
 
 # Le code du projet (src/signalbench) est installé dans l'environnement :
