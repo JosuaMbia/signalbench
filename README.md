@@ -73,6 +73,30 @@ Démo web pour la soutenance :
 uv run streamlit run app/demo_chatbot.py
 ```
 
+### Services locaux : PostgreSQL, MLflow et démo (Docker)
+
+Une base **PostgreSQL**, un serveur **MLflow** (suivi et comparaison des modèles) et la démo tournent dans Docker. Ollama reste installé sur la machine.
+
+1. Lancer **Docker Desktop**.
+2. Copier `.env.example` en `.env`.
+3. Dans VS Code : **Terminal > Exécuter la tâche de génération** (`Ctrl+Maj+B` ou `Cmd+Maj+B`). En ligne de commande : `docker compose up -d --build --wait`.
+4. Vérifier : tâche « Infra : vérifier que tout répond », ou `uv run python scripts/verifier_infra.py`.
+
+| Service | Adresse |
+|---|---|
+| MLflow | http://127.0.0.1:5050 |
+| Démo du chatbot | http://127.0.0.1:8501 |
+| PostgreSQL | `127.0.0.1:5435`, base `signalbench` |
+
+Une fois le notebook avancé, deux commandes alimentent ces services à partir de `data/benchmark/` :
+
+```bash
+uv run python scripts/charger_base.py         # les CSV deviennent des tables PostgreSQL
+uv run python scripts/journaliser_mlflow.py   # un run MLflow par modèle évalué
+```
+
+Mode d'emploi complet, choix techniques et dépannage : [`docs/infrastructure.md`](docs/infrastructure.md).
+
 Les commandes uv utiles :
 
 | Je veux… | Commande |
@@ -92,14 +116,20 @@ signalbench/
 ├── uv.lock                        Versions exactes, identiques pour toute l'équipe (créé par uv)
 ├── .python-version                Version de Python du projet (3.11)
 ├── requirements.txt               Même liste de bibliothèques, pour qui n'utilise pas uv
-├── .env.example                   Modèle de fichier de secrets (à copier en .env)
+├── .env.example                   Modèle de fichier de secrets et de réglages (à copier en .env)
+├── docker-compose.yml             Services locaux : PostgreSQL, MLflow, démo
+├── Dockerfile                     Image Docker de la démo
+├── docker/                        Image du serveur MLflow, initialisation de PostgreSQL
+├── .vscode/tasks.json             Tâches VS Code : démarrer, arrêter, vérifier les services
 │
 ├── notebooks/
 │   └── signalbench_pas_a_pas.ipynb   LE guide : toutes les étapes, cellule par cellule
 │
 ├── src/signalbench/               Code réutilisable
 │   ├── config.py                  Chemins et modèles (à modifier ici, une seule fois)
-│   └── chatbot.py                 Le chatbot : classe, route, répond, annonce le délai
+│   ├── chatbot.py                 Le chatbot : classe, route, répond, annonce le délai
+│   ├── suivi.py                   Envoi des résultats à MLflow
+│   └── base.py                    Chargement des CSV dans PostgreSQL, requêtes SQL
 │
 ├── app/
 │   └── demo_chatbot.py            Démo web (Streamlit)
@@ -120,11 +150,15 @@ signalbench/
 │   ├── projet.md                  Description complète du projet
 │   ├── livrables.md               Livrables attendus pour la certification
 │   ├── glossaire.md               Tous les termes du projet
+│   ├── infrastructure.md          Docker, PostgreSQL, MLflow : mode d'emploi et choix techniques
 │   ├── services_dans_ma_rue.pdf   Les services de la Ville : sigles et rôle
 │   ├── etapes/                    Journal de bord : un fichier par étape, à remplir
 │   └── archives/                  Documents de l'ancienne version (IA Price)
 │
 └── scripts/
+    ├── verifier_infra.py          Vérifie que PostgreSQL, MLflow et Ollama répondent
+    ├── charger_base.py            Copie les CSV du projet dans PostgreSQL
+    ├── journaliser_mlflow.py      Envoie les résultats du projet à MLflow
     └── migration_vers_signalbench.sh   Réorganisation depuis l'ancienne version (à lancer une fois)
 ```
 

@@ -1,0 +1,15 @@
+# Ce qui n'entre jamais dans les images Docker (secrets, données, fichiers lourds).
+.git
+.env
+.venv
+.vscode
+__pycache__
+*.pyc
+.ipynb_checkpoints
+data
+models
+notebooks
+docs
+reports
+mlruns
+uv.lock

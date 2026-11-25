@@ -1,0 +1,188 @@
+# Infrastructure locale : Docker, PostgreSQL et MLflow
+
+Ce document explique comment lancer les services du projet sur sa machine, à quoi ils servent, et comment les faire évoluer. Tout se lance depuis VS Code, avec une seule tâche.
+
+## En bref
+
+| Service | Rôle | Adresse sur la machine |
+|---|---|---|
+| **PostgreSQL 16** | Base `signalbench` (copie interrogeable des résultats) et base `mlflow` (mémoire du serveur MLflow) | `127.0.0.1:5435` |
+| **MLflow 3.18** | Suivi des expériences : un « run » par modèle évalué, comparables dans une interface web | http://127.0.0.1:5050 |
+| **Démo Streamlit** | Le chatbot, dans un conteneur | http://127.0.0.1:8501 |
+| **Ollama** | Les LLM. **Hors Docker**, installé sur la machine | `localhost:11434` |
+
+```mermaid
+flowchart LR
+    subgraph Machine
+        NB[Notebook et scripts<br/>environnement uv]
+        OL[Ollama<br/>les LLM]
+    end
+    subgraph Docker["Docker (docker-compose.yml)"]
+        APP[app<br/>démo Streamlit]
+        ML[mlflow<br/>serveur de suivi]
+        DB[(db<br/>PostgreSQL)]
+        VA[/volume<br/>mlflow_artifacts/]
+        VD[/volume<br/>db_data/]
+    end
+    NB -- runs, métriques, fichiers --> ML
+    NB -- CSV vers tables --> DB
+    NB -- appels LLM --> OL
+    APP -- appels LLM --> OL
+    APP --> DB
+    ML -- paramètres et métriques --> DB
+    ML -- fichiers et modèles --> VA
+    DB --- VD
+```
+
+## Prérequis
+
+1. **Docker Desktop**, lancé (l'icône de la baleine ne doit plus être animée).
+2. **VS Code**. À l'ouverture du dossier, il propose d'installer les extensions conseillées (Python, Jupyter, Docker) : accepter.
+3. **uv** et l'environnement Python du projet, comme dans le `README.md` (`uv sync`).
+   Sous Windows, uv s'installe avec `winget install astral-sh.uv`.
+4. **Ollama** et ses modèles, comme dans le `README.md`. Seulement nécessaire pour utiliser le chatbot ; PostgreSQL et MLflow fonctionnent sans.
+
+## Démarrer
+
+1. Copier `.env.example` en `.env` (les valeurs par défaut conviennent).
+2. Dans VS Code : **Terminal > Exécuter la tâche de génération** (`Ctrl+Maj+B`, ou `Cmd+Maj+B` sur Mac).
+   La tâche « Infra : démarrer » construit les images et attend que les trois services soient prêts.
+   Le premier lancement prend quelques minutes (téléchargement des images), les suivants quelques secondes.
+3. Lancer la tâche **« Infra : vérifier que tout répond »**. Résultat attendu :
+
+```
+[OK]      PostgreSQL 16.x · bases : mlflow, postgres, signalbench · 0 table(s) du projet
+[OK]      MLflow 3.18.0 · run écrit et relu (paramètre, métrique, fichier)
+[OK]      Ollama · 6 modèle(s) installé(s)
+```
+
+Toutes les tâches sont dans **Terminal > Exécuter la tâche...** :
+
+| Tâche VS Code | Commande équivalente |
+|---|---|
+| Infra : démarrer (PostgreSQL, MLflow, démo) | `docker compose up -d --build --wait` |
+| Infra : arrêter (les données sont gardées) | `docker compose down` |
+| Infra : état des services | `docker compose ps` |
+| Infra : journaux en direct | `docker compose logs -f --tail 50` |
+| Infra : vérifier que tout répond | `uv run python scripts/verifier_infra.py` |
+| Données : charger les CSV dans PostgreSQL | `uv run python scripts/charger_base.py` |
+| MLflow : envoyer les résultats du projet | `uv run python scripts/journaliser_mlflow.py` |
+| Infra : tout effacer (volumes compris, irréversible) | `docker compose down -v` |
+
+## MLflow : suivre et comparer les modèles
+
+Le notebook écrit ses résultats dans `data/benchmark/`. Le script `scripts/journaliser_mlflow.py` **lit ces fichiers** et les envoie à MLflow. Il ne relance aucun calcul, et le notebook n'a pas besoin d'être modifié.
+
+| Run créé | Source | Contenu |
+|---|---|---|
+| un par LLM comparé (`LLM gemma4`...) | `journal_llm.csv`, `messages_test.csv`, `notes_juge.csv` | précision et F1 macro (catégorie, service), JSON valide, hors liste, latence médiane, notes du juge ; les réponses du modèle en pièce jointe |
+| un par modèle entraîné (TF-IDF, CamemBERT) | `comparaison_finale.csv` | précision, F1 macro et temps par message, pour la catégorie et le service |
+
+Les scores des LLM sont calculés avec la même règle que l'étape 5.1 du notebook (dernier appel gardé, réponse absente comptée fausse).
+
+Le script est relançable : un run déjà envoyé à l'identique est signalé « déjà présent ». Si les résultats changent, un nouveau run est créé et l'ancien reste, ce qui garde l'historique.
+
+Pour joindre aussi les dossiers de CamemBERT (plusieurs centaines de Mo) :
+
+```bash
+uv run python scripts/journaliser_mlflow.py --avec-modeles
+```
+
+Dans l'interface (http://127.0.0.1:5050), ouvrir l'expérience **signalbench**, cocher plusieurs runs puis **Compare**.
+
+Pour enregistrer un essai depuis le notebook (un réglage de CamemBERT, par exemple) :
+
+```python
+from signalbench import suivi
+
+suivi.enregistrer_run(
+    "CamemBERT 5 époques",
+    params={"epoques": 5, "lr": 3e-5, "batch": 16},
+    metriques={"f1_macro_categorie": 0.91, "precision_categorie": 0.93},
+)
+```
+
+## PostgreSQL : interroger les résultats en SQL
+
+Les CSV de `data/benchmark/` restent **la référence**, partagée par Git. La base en est une copie, rechargée par `scripts/charger_base.py` :
+
+- chaque CSV devient une table du même nom (`journal_llm`, `messages_test`, `notes_juge`...), plus `referentiel_services` ;
+- les noms de colonnes sont simplifiés (`précision` devient `precision`, `ms / message` devient `ms_message`) ;
+- une colonne `ligne` garde l'ordre du fichier ;
+- recharger **remplace** les tables : aucun doublon, quel que soit le nombre de lancements ;
+- la vue `v_scores_llm` résume la justesse et la latence de chaque LLM.
+
+```python
+from signalbench import base
+
+base.lire("SELECT * FROM v_scores_llm")
+base.lire("""
+    SELECT m.type, COUNT(*) AS erreurs
+    FROM journal_llm j JOIN messages_test m USING (message_id)
+    WHERE j.modele = 'gemma4' AND j.categorie IS DISTINCT FROM m.type
+    GROUP BY m.type ORDER BY erreurs DESC
+""")
+```
+
+Pour se connecter avec un autre outil (extension VS Code, DBeaver, `psql`) : hôte `127.0.0.1`, port `5435`, base `signalbench`, identifiants du fichier `.env`.
+
+```bash
+docker compose exec db psql -U signalbench -d signalbench -c "\dt"
+```
+
+## Les fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `docker-compose.yml` | Décrit les trois services, leurs ports, leurs volumes et leur ordre de démarrage |
+| `Dockerfile` | Image de la démo (`app`) : Python 3.11, le code du projet, sans torch |
+| `docker/app/requirements.txt` | Bibliothèques de l'image de la démo |
+| `docker/mlflow/Dockerfile` | Image du serveur MLflow |
+| `docker/postgres/init/01_base_mlflow.sql` | Crée la base `mlflow` au tout premier démarrage |
+| `.dockerignore` | Ce qui n'entre jamais dans une image (secrets, données, modèles) |
+| `.env.example` | Modèle du fichier `.env` : identifiants, ports, adresse d'Ollama |
+| `.vscode/tasks.json` | Les tâches VS Code |
+| `src/signalbench/config.py` | Adresses des services (`OLLAMA_URL`, `MLFLOW_TRACKING_URI`, `DATABASE_URL`), lues dans `.env` |
+| `src/signalbench/suivi.py` | Envoi des résultats à MLflow |
+| `src/signalbench/base.py` | Chargement des CSV dans PostgreSQL, vue de synthèse, requêtes |
+| `scripts/verifier_infra.py`, `charger_base.py`, `journaliser_mlflow.py` | Les trois commandes du quotidien |
+
+## Décisions prises (et pourquoi)
+
+| Décision | Raison |
+|---|---|
+| **Ollama reste hors Docker** | Un conteneur n'a pas accès à la carte graphique du Mac : les LLM seraient inutilisables. Le conteneur de la démo joint Ollama par `host.docker.internal`. |
+| **Pas de torch dans l'image de la démo** | La démo n'appelle que l'API d'Ollama. L'entraînement de CamemBERT reste dans l'environnement uv, là où la carte graphique est disponible. L'image se construit en une minute. |
+| **PostgreSQL local à la place de NeonDB, volume à la place de S3** | Même architecture que le serveur MLflow du cours (backend store et artifact store), sans compte ni clé à créer. Aucune donnée ne quitte la machine, comme pour les LLM. |
+| **Deux bases dans le même PostgreSQL** | Les tables internes de MLflow ne se mélangent pas avec celles du projet. |
+| **Les CSV restent la référence, la base est une copie** | L'équipe partage déjà les résultats par Git. La base ajoute le SQL sans changer la façon de travailler. |
+| **MLflow lit les fichiers du notebook** | Le notebook partagé n'est pas modifié : pas de conflit entre nous, et les runs peuvent être créés après coup. |
+| **MLflow 3.18.0, même version côté client et serveur** | Une version plus ancienne (3.10) obligeait tout le projet à revenir à pandas 2. La 3.18 garde les versions de l'équipe. |
+| **Ports 5435, 5050, 8501, ouverts sur `127.0.0.1` seulement** | 5432 et 5000 sont souvent déjà pris (5000 par AirPlay sur Mac). Rien n'est exposé au réseau. |
+| **`127.0.0.1` plutôt que `localhost`** | Sous Windows, `localhost` ajoute deux secondes à chaque connexion. |
+| **Tâches VS Code plutôt qu'un « dev container »** | Les commandes restent celles du cours (`docker compose`), lisibles et utilisables dans un terminal. |
+
+## Limites
+
+- **Chacun a son MLflow et sa base** : les runs ne sont pas partagés entre nous. Les CSV le sont (Git), et chacun recrée les mêmes runs en une commande. Pour un serveur commun, il suffit de mettre son adresse dans `MLFLOW_TRACKING_URI` (fichier `.env`) : le code ne change pas.
+- **Identifiants de développement** : `signalbench` / `signalbench`, acceptables parce que les ports ne sont ouverts que sur la machine. À changer avant tout déploiement.
+- **Le lien entre le conteneur de la démo et Ollama n'a été vérifié que sur son principe** : la machine de test n'avait pas Ollama. À confirmer sur un Mac de l'équipe (voir dépannage).
+
+## Dépannage
+
+| Symptôme | Cause et solution |
+|---|---|
+| `failed to connect to the docker API` | Docker Desktop n'est pas lancé. |
+| `port is already allocated` | Un autre logiciel utilise le port. Changer `PORT_POSTGRES`, `PORT_MLFLOW` ou `PORT_DEMO` dans `.env`, puis relancer « Infra : démarrer ». |
+| `password authentication failed` | Le mot de passe a été changé dans `.env` après le premier démarrage : PostgreSQL garde l'ancien dans son volume. Remettre l'ancien, ou tout effacer (`docker compose down -v`). |
+| `la base « mlflow » n'existe pas` | Le volume date d'avant ce fichier d'initialisation. `docker compose down -v` puis redémarrer. |
+| La démo affiche « grille.json introuvable » | Normal tant que l'étape 2 du notebook n'a pas créé `data/reference/grille.json`. |
+| La démo affiche « Ollama est-il lancé ? » | Vérifier `ollama list` sur la machine. Sous Linux, lancer Ollama avec `OLLAMA_HOST=0.0.0.0`. Sinon, adapter `OLLAMA_URL_CONTENEUR` dans `.env`. |
+| `[ABSENT] Ollama` dans la vérification | Ollama n'est pas lancé. Sans effet sur PostgreSQL et MLflow. |
+| Une bibliothèque manque dans la démo | L'ajouter dans `docker/app/requirements.txt`, puis relancer « Infra : démarrer » (l'image est reconstruite). |
+
+## Pour aller plus loin
+
+- **Ajouter un service** (une API FastAPI, par exemple) : un bloc de plus dans `docker-compose.yml`, sur le modèle de `app`.
+- **Changer de version de MLflow** : la changer aux trois endroits (`pyproject.toml` via `uv add`, `docker/app/requirements.txt`, `docker/mlflow/Dockerfile`).
+- **Serveur MLflow partagé** : le cours MLflow (Hugging Face Spaces, NeonDB, S3) s'applique tel quel ; seule la variable `MLFLOW_TRACKING_URI` change dans le projet.

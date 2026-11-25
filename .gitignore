@@ -23,6 +23,9 @@ __pycache__/
 
 # --- Outils ---
 .DS_Store
-.vscode/
+# .vscode/ : seuls les fichiers partagés (tâches, extensions conseillées) sont versionnés
+.vscode/*
+!.vscode/tasks.json
+!.vscode/extensions.json
 mlruns/
 mlflow_runs/
