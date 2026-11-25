@@ -79,4 +79,12 @@ MODELE_JUGE = "qwen3.6:27b"           # plus gros : plus fiable pour noter
 # Modèle entraîné par l'équipe : CamemBERT, le BERT français
 MODELE_CAMEMBERT = "almanach/camembert-base"
 
+# Architecture recommandée (reports/resultats.md) : CamemBERT classe et route,
+# ce LLM rédige la réponse au riverain (meilleure note de qualité au banc d'essai).
+MODELE_REDACTEUR = "mistral-small3.2"
+
+# Plafond de précision du routage, mesuré à l'étape 2.1 du notebook sur les données 2026 :
+# une sous-catégorie part au même service dans 98,2 % des cas (meilleur score possible).
+PLAFOND_ROUTAGE = 0.982
+
 SEED = 42                             # même tirage aléatoire à chaque exécution

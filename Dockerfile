@@ -1,9 +1,10 @@
 # Image de la démo SignalBench (service "app" de docker-compose.yml).
 #
 # Elle contient le code du projet et de quoi lancer la démo Streamlit et les scripts
-# qui parlent à PostgreSQL. Elle ne contient PAS torch ni transformers : l'entraînement
-# de CamemBERT se fait hors conteneur (environnement uv), là où la carte graphique est
-# accessible. L'image reste ainsi légère et rapide à construire.
+# qui parlent à PostgreSQL. Elle contient torch en version CPU, pour que la démo PRÉDISE
+# avec CamemBERT (models/ est monté en lecture seule par docker-compose.yml).
+# L'ENTRAÎNEMENT de CamemBERT reste hors conteneur (environnement uv), là où la carte
+# graphique du Mac est accessible. Sans models/, la démo se replie sur TF-IDF.
 FROM python:3.11-slim
 
 WORKDIR /app

@@ -65,7 +65,8 @@ services:
       retries: 20
 
   # ---------------------------------------------------------------------------
-  # La démo Streamlit du chatbot (image construite depuis ./Dockerfile).
+  # La démo Streamlit (image construite depuis ./Dockerfile) : trois pages,
+  # Chatbot (CamemBERT + LLM rédacteur), Benchmark et Test réel.
   # Ollama reste installé sur la machine : un conteneur n'a pas accès à la carte
   # graphique du Mac. Le conteneur le joint par "host.docker.internal".
   # ---------------------------------------------------------------------------
@@ -82,7 +83,8 @@ services:
     ports:
       - "127.0.0.1:${PORT_DEMO:-8501}:8501"
     volumes:
-      - ./data:/app/data                             # la grille et les CSV du banc d'essai
+      - ./data:/app/data                             # la grille et les CSV du banc d'essai (+ tests réels)
+      - ./models:/app/models:ro                      # CamemBERT entraîné à l'étape 6.2 (lecture seule)
     extra_hosts:
       - "host.docker.internal:host-gateway"          # nécessaire sous Linux, sans effet ailleurs
     depends_on:

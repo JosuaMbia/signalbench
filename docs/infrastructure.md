@@ -8,7 +8,7 @@ Ce document explique comment lancer les services du projet sur sa machine, à qu
 |---|---|---|
 | **PostgreSQL 16** | Base `signalbench` (copie interrogeable des résultats) et base `mlflow` (mémoire du serveur MLflow) | `127.0.0.1:5435` |
 | **MLflow 3.18** | Suivi des expériences : un « run » par modèle évalué, comparables dans une interface web | http://127.0.0.1:5050 |
-| **Démo Streamlit** | Le chatbot, dans un conteneur | http://127.0.0.1:8501 |
+| **Démo Streamlit** | Trois pages : Chatbot (CamemBERT + LLM rédacteur), Benchmark, Test réel | http://127.0.0.1:8501 |
 | **Ollama** | Les LLM. **Hors Docker**, installé sur la machine | `localhost:11434` |
 
 ```mermaid
@@ -100,6 +100,22 @@ suivi.enregistrer_run(
     params={"epoques": 5, "lr": 3e-5, "batch": 16},
     metriques={"f1_macro_categorie": 0.91, "precision_categorie": 0.93},
 )
+```
+
+## La démo Streamlit : trois pages
+
+Lancement dans Docker (tâche « Infra : démarrer ») puis http://127.0.0.1:8501, ou sans Docker avec la tâche « Démo : lancer sans Docker » (`uv run streamlit run app/demo_chatbot.py`). Ollama doit être lancé sur la machine.
+
+| Page | Fichier | Contenu |
+|---|---|---|
+| **Chatbot** | `app/vues/chatbot.py` | L'architecture recommandée en direct : CamemBERT donne la catégorie et le service (avec sa confiance), le référentiel donne le délai, le LLM rédacteur (`MODELE_REDACTEUR`, Mistral Small 3.2) écrit la réponse. Un second mode fait tout faire à un seul LLM, pour comparer. |
+| **Benchmark** | `app/vues/benchmark.py` | Les résultats du banc d'essai recalculés à partir des CSV : synthèse avec le plafond du routage, LLM en détail, robustesse, qualité des réponses, coût, et un explorateur des messages mal classés. |
+| **Test réel** | `app/vues/test_reel.py` | De vraies personnes écrivent un signalement et corrigent le chatbot. Chaque test est ajouté à `data/benchmark/tests_reels.csv`, copié dans PostgreSQL par `scripts/charger_base.py` comme les autres CSV. |
+
+Le pipeline hybride est dans `src/signalbench/classifieur.py` (`traiter_hybride`), les calculs de la page Benchmark dans `src/signalbench/resultats.py`. Test en ligne de commande :
+
+```bash
+uv run python -m signalbench.classifieur "Le lampadaire de ma rue est éteint depuis hier"
 ```
 
 ## PostgreSQL : interroger les résultats en SQL
@@ -284,7 +300,7 @@ erDiagram
 | Fichier | Rôle |
 |---|---|
 | `docker-compose.yml` | Décrit les trois services, leurs ports, leurs volumes et leur ordre de démarrage |
-| `Dockerfile` | Image de la démo (`app`) : Python 3.11, le code du projet, sans torch |
+| `Dockerfile` | Image de la démo (`app`) : Python 3.11, le code du projet, torch en version CPU (prédiction CamemBERT) |
 | `docker/app/requirements.txt` | Bibliothèques de l'image de la démo |
 | `docker/mlflow/Dockerfile` | Image du serveur MLflow |
 | `docker/postgres/init/01_base_mlflow.sql` | Crée la base `mlflow` au tout premier démarrage |
@@ -293,6 +309,9 @@ erDiagram
 | `.vscode/tasks.json` | Les tâches VS Code |
 | `src/signalbench/config.py` | Adresses des services (`OLLAMA_URL`, `MLFLOW_TRACKING_URI`, `DATABASE_URL`), lues dans `.env` |
 | `src/signalbench/suivi.py` | Envoi des résultats à MLflow |
+| `src/signalbench/classifieur.py` | Architecture recommandée : CamemBERT (ou TF-IDF) + LLM rédacteur + référentiel |
+| `src/signalbench/resultats.py` | Calcul des résultats pour la page Benchmark, enregistrement des tests réels |
+| `app/demo_chatbot.py`, `app/vues/` | La démo Streamlit et ses trois pages |
 | `src/signalbench/base.py` | Chargement des CSV dans PostgreSQL, vue de synthèse, requêtes |
 | `scripts/verifier_infra.py`, `charger_base.py`, `journaliser_mlflow.py` | Les trois commandes du quotidien |
 
@@ -301,7 +320,7 @@ erDiagram
 | Décision | Raison |
 |---|---|
 | **Ollama reste hors Docker** | Un conteneur n'a pas accès à la carte graphique du Mac : les LLM seraient inutilisables. Le conteneur de la démo joint Ollama par `host.docker.internal`. |
-| **Pas de torch dans l'image de la démo** | La démo n'appelle que l'API d'Ollama. L'entraînement de CamemBERT reste dans l'environnement uv, là où la carte graphique est disponible. L'image se construit en une minute. |
+| **torch CPU dans l'image de la démo, `models/` monté en lecture seule** | La démo suit l'architecture recommandée : CamemBERT classe et route. Prédire ne demande que quelques millisecondes sans carte graphique. L'entraînement reste dans l'environnement uv, sur le Mac. Sans `models/`, la démo se replie sur TF-IDF (réentraîné en une seconde). L'image est plus lourde (environ 1 Go de plus) et se construit en quelques minutes la première fois. |
 | **PostgreSQL local à la place de NeonDB, volume à la place de S3** | Même architecture que le serveur MLflow du cours (backend store et artifact store), sans compte ni clé à créer. Aucune donnée ne quitte la machine, comme pour les LLM. |
 | **Deux bases dans le même PostgreSQL** | Les tables internes de MLflow ne se mélangent pas avec celles du projet. |
 | **Les CSV restent la référence, la base est une copie** | L'équipe partage déjà les résultats par Git. La base ajoute le SQL sans changer la façon de travailler. |

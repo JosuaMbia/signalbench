@@ -1,5 +1,7 @@
-# Bibliothèques de l'image "app" (démo et scripts de la base) : volontairement
-# plus courte que la liste du projet (pas de torch, pas de transformers).
+# Bibliothèques de l'image "app" (démo et scripts de la base).
+# torch en version CPU seulement : la démo ne fait que PRÉDIRE avec CamemBERT (quelques ms
+# par message sans carte graphique). L'entraînement reste dans l'environnement uv, sur le Mac.
+--extra-index-url https://download.pytorch.org/whl/cpu
 streamlit>=1.36
 requests>=2.31
 pandas>=2.2
@@ -7,3 +9,8 @@ scikit-learn>=1.4
 sqlalchemy>=2.0
 psycopg2-binary>=2.9
 mlflow==3.18.0
+# CamemBERT (prédiction seulement)
+torch>=2.3
+transformers>=4.44
+sentencepiece>=0.2
+protobuf>=4
