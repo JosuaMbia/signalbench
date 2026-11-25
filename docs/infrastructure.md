@@ -130,6 +130,155 @@ Pour se connecter avec un autre outil (extension VS Code, DBeaver, `psql`) : hô
 docker compose exec db psql -U signalbench -d signalbench -c "\dt"
 ```
 
+## Schéma des deux bases
+
+Le même PostgreSQL héberge deux bases, de nature très différente. Les séparer évite que les tables internes de MLflow se mélangent avec celles du projet, et permet de recharger `signalbench` sans jamais toucher aux runs.
+
+### Base `signalbench` : les résultats du projet
+
+```mermaid
+erDiagram
+  messages_test ||--o{ journal_llm : "message_id"
+  messages_test ||--o{ notes_juge : "message_id"
+  referentiel_services ||--o{ journal_llm : "service"
+  journal_llm ||--o{ v_scores_llm : "résumé par modèle"
+  messages_test {
+    bigint ligne
+    bigint message_id
+    text type
+    text service
+    text longueur_cible
+    text ton
+    text message
+  }
+  journal_llm {
+    bigint ligne
+    bigint message_id
+    text modele
+    boolean avec_contexte
+    text categorie
+    text service
+    text urgence
+    text reponse
+    boolean json_valide
+    boolean hors_liste
+    float tokens_entree
+    float tokens_sortie
+    float latence_ms
+    text erreur
+  }
+  notes_juge {
+    bigint ligne
+    bigint message_id
+    text modele
+    float politesse
+    float fidelite
+    float sobriete
+    float clarte
+    text commentaire
+  }
+  referentiel_services {
+    bigint ligne
+    text service
+    text libelle_public
+    text destinataire
+    text delai_standard
+    text delai_urgent
+    text source
+  }
+  v_scores_llm {
+    text modele
+    boolean avec_contexte
+    bigint messages
+    numeric precision_categorie
+    numeric precision_service
+    numeric latence_mediane_s
+  }
+  comparaison_finale {
+    bigint ligne
+    text modele
+    text type
+    text cible
+    float precision
+    float f1_macro
+    float ms_message
+  }
+```
+
+- **Origine** : chaque table est la copie d'un CSV de `data/benchmark/` (plus le référentiel des services), créée par `scripts/charger_base.py`. La base est vide tant que le notebook n'a pas produit ces fichiers.
+- **Tables non dessinées** : tout autre CSV du dossier devient aussi une table (`messages_train`, `plan_messages`...). `messages_train` a la même forme que `messages_test`. Les colonnes exactes sont celles des CSV : le schéma montre les principales.
+- **Liens** : ils sont logiques. `message_id` et `service` permettent les jointures, mais la base n'a aucune contrainte de clé primaire ou étrangère, parce que les tables sont recréées à chaque chargement.
+- **`comparaison_finale`** : table isolée, c'est un tableau de résultats déjà agrégés.
+- **`v_scores_llm`** : une vue, donc une requête enregistrée et non une table. Elle recalcule la justesse et la latence de chaque LLM.
+- **Colonne `ligne`** : ajoutée au chargement, elle garde l'ordre du fichier. La vue s'en sert pour retenir le dernier appel quand un message a été relancé.
+
+### Base `mlflow` : la mémoire du serveur MLflow
+
+```mermaid
+erDiagram
+  experiments ||--o{ runs : "contient"
+  experiments ||--o{ experiment_tags : "a"
+  runs ||--o{ params : "a"
+  runs ||--o{ metrics : "a"
+  runs ||--o{ latest_metrics : "a"
+  runs ||--o{ tags : "a"
+  experiments {
+    int experiment_id PK
+    string name
+    string artifact_location
+    string lifecycle_stage
+    bigint creation_time
+    bigint last_update_time
+  }
+  runs {
+    string run_uuid PK
+    int experiment_id FK
+    string name
+    string status
+    bigint start_time
+    bigint end_time
+    string user_id
+    string artifact_uri
+    string lifecycle_stage
+  }
+  params {
+    string run_uuid FK
+    string key
+    string value
+  }
+  metrics {
+    string run_uuid FK
+    string key
+    float value
+    bigint timestamp
+    bigint step
+    boolean is_nan
+  }
+  latest_metrics {
+    string run_uuid FK
+    string key
+    float value
+    bigint timestamp
+    bigint step
+  }
+  tags {
+    string run_uuid FK
+    string key
+    string value
+  }
+  experiment_tags {
+    int experiment_id FK
+    string key
+    string value
+  }
+```
+
+- **Origine** : MLflow crée et fait évoluer ces tables lui-même. On n'y écrit jamais directement : on passe par `src/signalbench/suivi.py` ou par l'interface web.
+- **Taille réelle** : 71 tables avec MLflow 3.18. Le schéma montre les 7 que le projet utilise ; les autres servent à des fonctions non utilisées ici (registre de modèles, traces, passerelle IA).
+- **Liens** : de vraies clés étrangères. Une expérience contient des runs, et chaque run porte ses paramètres, ses métriques et ses étiquettes.
+- **`metrics` et `latest_metrics`** : la première garde tout l'historique d'une métrique, la seconde sa dernière valeur seulement.
+- **Fichiers joints** : ils ne sont pas dans la base. La colonne `artifact_uri` pointe vers le volume Docker `mlflow_artifacts`.
+
 ## Les fichiers
 
 | Fichier | Rôle |
