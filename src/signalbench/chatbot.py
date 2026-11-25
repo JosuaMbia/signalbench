@@ -134,48 +134,90 @@ def lire_cle_openrouter() -> str | None:
     return os.getenv("OPENROUTER_API_KEY")
 
 
-def appeler_llm(modele: str, system: str, message: str, fournisseur: str = "ollama",
-                temperature: float = 0.0, max_tokens: int = 2000, essais: int = 3,
-                timeout: int = 600) -> dict:
-    """Envoie la consigne et le message au LLM. Renvoie le texte, les tokens et la latence.
+def _appel_ollama(modele, system, message, temperature, max_tokens, think, timeout) -> dict:
+    """Appel par l'API native d'Ollama (/api/chat), qui permet de régler la « réflexion ».
 
-    max_tokens est large (2000) car les modèles de raisonnement (gpt-oss) « réfléchissent »
-    avant de répondre : avec une limite trop basse, leur réponse finale serait coupée.
+    Les modèles qui réfléchissent avant de répondre (Qwen 3.x, gpt-oss…) écrivent d'abord un
+    raisonnement, puis la réponse. Ce raisonnement consomme des tokens : avec think=False, on le
+    désactive (utile pour le générateur et le juge, qui n'en ont pas besoin).
     """
-    url = f"{FOURNISSEURS[fournisseur]}/chat/completions"
-    headers = {"Content-Type": "application/json"}
     payload = {
         "model": modele,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": message}],
-        "temperature": temperature,      # 0 : réponses stables, indispensable pour comparer
-        "max_tokens": max_tokens,
+        "stream": False,
+        "options": {"temperature": temperature, "num_predict": max_tokens},
     }
-    if fournisseur == "openrouter":
-        cle = lire_cle_openrouter()
-        if not cle:
-            raise RuntimeError("Clé OpenRouter introuvable : ajoutez OPENROUTER_API_KEY=... dans .env")
-        headers.update({"Authorization": f"Bearer {cle}", "X-Title": "SignalBench"})
-        payload["usage"] = {"include": True}     # coût réel de l'appel
+    if think is not None:
+        payload["think"] = think
+    t0 = time.perf_counter()
+    r = requests.post(f"{config.OLLAMA_URL}/api/chat", json=payload, timeout=timeout)
+    if r.status_code == 400 and "think" in payload and "think" in r.text.lower():
+        # Ce modèle ne sait pas régler sa réflexion : on relance sans le paramètre
+        payload.pop("think")
+        r = requests.post(f"{config.OLLAMA_URL}/api/chat", json=payload, timeout=timeout)
+    if r.status_code in (429, 500, 502, 503, 504):
+        raise requests.HTTPError(f"HTTP {r.status_code}")
+    r.raise_for_status()
+    data = r.json()
+    msg = data.get("message") or {}
+    raisonnement = msg.get("thinking") or ""
+    return {
+        "texte": (msg.get("content") or "").strip(),
+        "tokens_entree": data.get("prompt_eval_count"),
+        "tokens_sortie": data.get("eval_count"),          # inclut les tokens de réflexion
+        "tokens_raisonnement": round(len(raisonnement.split()) * 1.3) if raisonnement else 0,  # estimation
+        "cout_usd": 0.0,
+        "finish_reason": data.get("done_reason"),         # "stop" = fini, "length" = coupé
+        "latence_ms": round((time.perf_counter() - t0) * 1000),
+    }
 
+
+def _appel_openrouter(modele, system, message, temperature, max_tokens, timeout) -> dict:
+    """Appel à OpenRouter (format OpenAI), pour comparer avec des modèles hébergés (option)."""
+    cle = lire_cle_openrouter()
+    if not cle:
+        raise RuntimeError("Clé OpenRouter introuvable : ajoutez OPENROUTER_API_KEY=... dans .env")
+    payload = {
+        "model": modele,
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": message}],
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "usage": {"include": True},                       # coût réel de l'appel
+    }
+    t0 = time.perf_counter()
+    r = requests.post(f"{FOURNISSEURS['openrouter']}/chat/completions", json=payload, timeout=timeout,
+                      headers={"Authorization": f"Bearer {cle}", "X-Title": "SignalBench"})
+    if r.status_code in (429, 500, 502, 503, 504):
+        raise requests.HTTPError(f"HTTP {r.status_code}")
+    r.raise_for_status()
+    data = r.json()
+    usage = data.get("usage") or {}
+    details = usage.get("completion_tokens_details") or {}
+    return {
+        "texte": (data["choices"][0]["message"].get("content") or "").strip(),
+        "tokens_entree": usage.get("prompt_tokens"),
+        "tokens_sortie": usage.get("completion_tokens"),
+        "tokens_raisonnement": details.get("reasoning_tokens", 0) or 0,
+        "cout_usd": usage.get("cost"),
+        "finish_reason": data["choices"][0].get("finish_reason"),
+        "latence_ms": round((time.perf_counter() - t0) * 1000),
+    }
+
+
+def appeler_llm(modele: str, system: str, message: str, fournisseur: str = "ollama",
+                temperature: float = 0.0, max_tokens: int = 2000, think: bool | None = None,
+                essais: int = 3, timeout: int = 600) -> dict:
+    """Envoie la consigne et le message au LLM. Renvoie le texte, les tokens et la latence.
+
+    - max_tokens est large (2000) car les modèles qui réfléchissent (gpt-oss) consomment des
+      tokens avant d'écrire leur réponse : avec une limite trop basse, la réponse serait coupée.
+    - think : None = réglage par défaut du modèle ; False = sans réflexion (générateur, juge).
+    """
     for essai in range(1, essais + 1):
         try:
-            t0 = time.perf_counter()
-            r = requests.post(url, headers=headers, json=payload, timeout=timeout)
-            if r.status_code in (429, 500, 502, 503, 504):        # erreurs passagères : on réessaie
-                raise requests.HTTPError(f"HTTP {r.status_code}")
-            r.raise_for_status()
-            data = r.json()
-            usage = data.get("usage") or {}
-            details = usage.get("completion_tokens_details") or {}
-            return {
-                "texte": (data["choices"][0]["message"].get("content") or "").strip(),
-                "tokens_entree": usage.get("prompt_tokens"),
-                "tokens_sortie": usage.get("completion_tokens"),
-                "tokens_raisonnement": details.get("reasoning_tokens", 0) or 0,
-                "cout_usd": usage.get("cost", 0.0 if fournisseur == "ollama" else None),
-                "finish_reason": data["choices"][0].get("finish_reason"),
-                "latence_ms": round((time.perf_counter() - t0) * 1000),
-            }
+            if fournisseur == "ollama":
+                return _appel_ollama(modele, system, message, temperature, max_tokens, think, timeout)
+            return _appel_openrouter(modele, system, message, temperature, max_tokens, timeout)
         except (requests.RequestException, KeyError, ValueError) as e:
             if essai == essais:
                 raise RuntimeError(f"Appel impossible après {essais} essais : {e}") from e

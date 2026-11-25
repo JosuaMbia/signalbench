@@ -1,0 +1,13 @@
+modele,type,cible,précision,F1 macro,ms / message
+gemma4,LLM,catégorie,0.88,0.797,7962.0
+gemma4,LLM,service,0.694,0.565,7962.0
+gpt-oss:20b,LLM,catégorie,0.842,0.772,5461.0
+gpt-oss:20b,LLM,service,0.708,0.605,5461.0
+llama3.1:8b,LLM,catégorie,0.623,0.592,1654.0
+llama3.1:8b,LLM,service,0.68,0.599,1654.0
+mistral-small3.2,LLM,catégorie,0.887,0.878,4751.0
+mistral-small3.2,LLM,service,0.637,0.585,4751.0
+TF-IDF + régression logistique,entraîné,catégorie,0.9119718309859155,0.9121280848896987,0.04652856101452465
+TF-IDF + régression logistique,entraîné,service,0.8309859154929577,0.7750942885156415,0.040781330054914446
+CamemBERT (fine-tuné),entraîné,catégorie,0.9330985915492958,0.933259762718127,3.43086601982654
+CamemBERT (fine-tuné),entraîné,service,0.8309859154929577,0.7175049566523727,2.866063319461446

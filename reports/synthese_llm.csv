@@ -1,0 +1,5 @@
+modele,F1 macro catégorie,précision service,JSON valide,latence médiane (s),note du juge (/5),"coût / mois (78,491 messages, $)"
+mistral-small3.2,0.878,0.637,1.0,4.751,5.0,8.709972152640844
+gemma4,0.797,0.694,1.0,7.962,4.98,15.459653690422535
+gpt-oss:20b,0.772,0.708,0.993,5.461,4.93,14.22195011605634
+llama3.1:8b,0.592,0.68,1.0,1.654,4.94,2.510219565492958
