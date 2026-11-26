@@ -7,6 +7,8 @@ PostgreSQL par scripts/charger_base.py comme les autres CSV).
 """
 import streamlit as st
 
+from interface import arreter
+
 from signalbench import config, resultats
 from signalbench.chatbot import charger_grille, traiter_signalement
 from signalbench.classifieur import charger_classifieur, traiter_hybride
@@ -37,7 +39,7 @@ if envoye and message.strip():
             seul = traiter_signalement(message, config.MODELE_REDACTEUR) if comparer else None
         except Exception as e:
             st.error(f"Erreur : {e}. Ollama est-il lancé, et le modèle téléchargé (ollama list) ?")
-            st.stop()
+            arreter()
     st.session_state["en_attente"] = {"testeur": testeur.strip(), "message": message.strip(),
                                       "hybride": hybride, "seul": seul}
 
@@ -93,7 +95,7 @@ st.subheader("Résultats sur les messages réels")
 tests = resultats.lire_tests_reels()
 if tests.empty:
     st.write("Aucun test pour l'instant. Objectif : 50 à 100 messages avant la soutenance.")
-    st.stop()
+    arreter()
 
 scores = resultats.scores_tests_reels(tests)
 a, b, c = st.columns(3)

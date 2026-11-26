@@ -1,9 +1,11 @@
 """
-Application SignalBench : la démo de la soutenance, en trois pages.
+Application SignalBench : la démo de la soutenance, en cinq pages.
 
-  - Chatbot    : un message d'habitant traité par l'architecture recommandée
-                 (CamemBERT classe, le référentiel donne le délai, un LLM rédige),
-                 ou par un seul LLM, pour comparer ;
+  - Accueil    : le projet et ses chiffres clés, l'architecture recommandée ;
+  - Chatbot    : à gauche ce que voit l'habitant (conversation), à droite ce que voit
+                 l'agent de la mairie (catégorie, service, confiance, délai, temps) ;
+  - Duel       : le même message traité en parallèle par l'architecture recommandée
+                 et par un seul LLM, chronomètre en main ;
   - Benchmark  : les résultats du banc d'essai, interactifs ;
   - Test réel  : de vraies personnes écrivent un signalement et corrigent le chatbot.
                  Les tests sont enregistrés dans data/benchmark/tests_reels.csv.
@@ -19,12 +21,23 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-st.set_page_config(page_title="SignalBench", page_icon="🏛️", layout="wide")
+st.set_page_config(page_title="SignalBench", page_icon="📡", layout="wide")
+
+from interface import ArretPage, bandeau, barre_laterale, pied_de_page, style_global   # noqa: E402  (app/ est dans le chemin)
 
 page = st.navigation([
-    st.Page("vues/chatbot.py", title="Chatbot", icon="💬", default=True),
+    st.Page("vues/accueil.py", title="Accueil", icon="🏛️", default=True),
+    st.Page("vues/chatbot.py", title="Chatbot", icon="💬"),
+    st.Page("vues/duel.py", title="Duel", icon="⚡"),
     st.Page("vues/benchmark.py", title="Benchmark", icon="📊"),
     st.Page("vues/test_reel.py", title="Test réel", icon="🧪"),
 ])
-st.sidebar.caption("SignalBench · Jedha, certification Architecte en IA · données Dans Ma Rue (Ville de Paris)")
-page.run()
+barre_laterale()
+
+style_global()
+bandeau()
+try:
+    page.run()
+except ArretPage:          # une page s'arrête plus tôt (bouton pas encore cliqué, pas de données...)
+    pass
+pied_de_page()

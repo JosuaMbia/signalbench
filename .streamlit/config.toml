@@ -1,0 +1,17 @@
+# Thème de la démo Streamlit (lu au lancement de `streamlit run`, depuis la racine du projet).
+# Palette « noir et bronze » : fond noir, accent bronze cuivré, texte crème.
+# Pour changer de thème : modifier les couleurs ci-dessous, enregistrer, puis relancer la démo.
+
+[theme]
+base = "dark"
+primaryColor = "#BF782B"              # bronze cuivré : boutons, sélection, curseurs, onglet actif, titre
+backgroundColor = "#121212"           # noir profond
+secondaryBackgroundColor = "#201B16"  # brun très sombre : champs de saisie, cartes
+textColor = "#F1E2CF"                 # crème
+font = "sans serif"
+
+[theme.sidebar]
+backgroundColor = "#1B1611"           # noir chaud, à peine brun : la barre se détache du fond sans rompre l'ambiance
+secondaryBackgroundColor = "#2A2219"  # page sélectionnée et survol dans le menu
+textColor = "#F1E2CF"
+primaryColor = "#D18B3A"              # bronze un peu plus lumineux dans la barre latérale

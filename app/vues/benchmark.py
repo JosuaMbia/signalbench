@@ -1,6 +1,9 @@
 """Page « Benchmark » : les résultats du banc d'essai, recalculés à partir des CSV."""
+import altair as alt
 import pandas as pd
 import streamlit as st
+
+from interface import arreter
 
 from signalbench import config, resultats
 from signalbench.classifieur import charger_classifieur
@@ -26,7 +29,7 @@ def predictions_classifieur(messages: tuple):
 res, comp, juge, accord = donnees()
 if res is None:
     st.info("Pas encore de résultats : lancez les étapes 3 et 4 du notebook (messages de test et banc d'essai).")
-    st.stop()
+    arreter()
 
 POURCENT = {c: st.column_config.NumberColumn(format="%.1f %%") for c in
             ["précision catégorie", "précision service", "JSON valide"]}
@@ -43,29 +46,107 @@ def en_pourcent(df: pd.DataFrame, colonnes: list[str]) -> pd.DataFrame:
 onglets = st.tabs(["Synthèse", "LLM en détail", "Robustesse", "Qualité des réponses", "Coût", "Explorer les erreurs"])
 
 # --- Synthèse ---------------------------------------------------------------
+MEDAILLES = {1: "🥇", 2: "🥈", 3: "🥉"}
+BADGES = {"juste": ":green-badge[🎯 le plus juste]", "rapide": ":blue-badge[⚡ le plus rapide]",
+          "cher": ":orange-badge[💰 le moins cher]"}
+
+
+def duree(ms: float) -> str:
+    if ms < 0.1:
+        return "< 0,1 ms"
+    return (f"{ms:.1f} ms" if ms < 1000 else f"{ms / 1000:.1f} s").replace(".", ",")
+
+
+def pct(x: float) -> str:
+    return f"{x * 100:.1f} %".replace(".", ",")
+
+
 with onglets[0]:
     if comp is None:
         st.info("La comparaison avec les modèles entraînés apparaîtra après l'étape 6 du notebook.")
     else:
-        meilleur = comp.index[0]
-        a, b, c = st.columns(3)
-        a.metric("Meilleur F1 macro catégorie", f"{comp.iloc[0]['F1 macro catégorie']:.3f}", meilleur, delta_color="off")
-        b.metric("Meilleure précision service", f"{comp['précision service'].max():.1%}",
-                 f"plafond possible : {config.PLAFOND_ROUTAGE:.1%}", delta_color="off")
-        c.metric("Le plus rapide", f"{comp['ms par message'].min():.2f} ms", comp["ms par message"].idxmin(), delta_color="off")
+        classement = comp.sort_values("F1 macro catégorie", ascending=False)
+        couts = resultats.couts(res)["coût pour 1 000 messages ($)"].dropna()
+        gagnants = {"juste": classement.index[0], "rapide": classement["ms par message"].idxmin(),
+                    "cher": couts.idxmin() if not couts.empty else None}
 
-        st.subheader("F1 macro catégorie")
-        st.bar_chart(comp[["F1 macro catégorie"]], horizontal=True)
-        st.subheader("Bon service")
-        st.caption(f"Plafond du routage : {config.PLAFOND_ROUTAGE:.1%}. Dans les données réelles, une sous-catégorie "
+        def badges(modele: str) -> str:
+            return " ".join(BADGES[cle] for cle, gagnant in gagnants.items() if gagnant == modele)
+
+        def fiche(modele: str) -> None:
+            ligne = classement.loc[modele]
+            entraine = ligne["famille"] != "LLM"
+            st.markdown(f"**{modele}**")
+            st.caption("modèle entraîné par l'équipe" if entraine else "LLM local (Ollama)")
+            a, b = st.columns(2)
+            a.metric("F1 catégorie", f"{ligne['F1 macro catégorie']:.3f}".replace(".", ","))
+            b.metric("Bon service", pct(ligne["précision service"]))
+            cout = couts.get(modele)
+            st.markdown(f"⏱️ {duree(ligne['ms par message'])} par message · "
+                        + ("💶 0 € (pas d'API)" if entraine else f"💶 {cout:.2f} $ / 1 000 messages".replace(".", ",") if cout is not None else ""))
+            if b_ := badges(modele):
+                st.markdown(b_)
+
+        # Le podium : 2e, 1er, 3e, avec des marches de hauteurs différentes
+        st.subheader("Le podium")
+        st.caption("Classement par F1 macro sur la catégorie, sur les mêmes 284 messages de test.")
+        couleur = st.get_option("theme.primaryColor") or "#D9480F"
+        marches = {1: 120, 2: 80, 3: 50}
+        colonnes = st.columns(3, vertical_alignment="bottom")
+        for colonne, rang in zip(colonnes, [2, 1, 3]):
+            if rang > len(classement):
+                continue
+            with colonne:
+                with st.container(border=True):
+                    st.markdown(f"<div style='text-align:center;font-size:2.6rem;line-height:1.2'>{MEDAILLES[rang]}</div>",
+                                unsafe_allow_html=True)
+                    fiche(classement.index[rang - 1])
+                st.markdown(f"<div style='height:{marches[rang]}px;background:{couleur};opacity:{1 - 0.2 * (rang - 1)};"
+                            f"border-radius:6px 6px 0 0;display:flex;align-items:center;justify-content:center;"
+                            f"color:white;font-size:2rem;font-weight:800'>{rang}</div>", unsafe_allow_html=True)
+
+        with st.expander("Les autres modèles"):
+            autres = list(classement.index[3:])
+            for i in range(0, len(autres), 3):
+                for colonne, modele in zip(st.columns(3), autres[i:i + 3]):
+                    with colonne, st.container(border=True):
+                        st.markdown(f"**{list(classement.index).index(modele) + 1}e**")
+                        fiche(modele)
+        st.caption("💰 Le moins cher : coût estimé si la mairie passait par une API payante (prix OpenRouter, "
+                   "novembre 2026). En local, tous les modèles sont gratuits ; les modèles entraînés n'ont même "
+                   "pas besoin de carte graphique.")
+
+        # Le bon service, avec le plafond du routage en pointillés
+        st.subheader("Bon service : à quelle distance du plafond ?")
+        st.caption(f"Plafond du routage : {pct(config.PLAFOND_ROUTAGE)}. Dans les données réelles, une sous-catégorie "
                    "part au même service dans 98,2 % des cas : c'est le meilleur score possible.")
-        st.bar_chart(comp[["précision service"]] * 100, horizontal=True)
-        st.dataframe(en_pourcent(comp, ["précision catégorie", "précision service"]),
-                     column_config={**POURCENT, "F1 macro catégorie": st.column_config.NumberColumn(format="%.3f"),
-                                    "F1 macro service": st.column_config.NumberColumn(format="%.3f"),
-                                    "ms par message": st.column_config.NumberColumn(format="%.2f")})
+        texte = st.get_option("theme.textColor") or "#1F2933"
+        d = classement.reset_index()
+        d["bon service (%)"] = (d["précision service"] * 100).round(1)
+        d["type"] = d["famille"].map(lambda f: "LLM" if f == "LLM" else "Modèle entraîné")
+        plafond_pct = config.PLAFOND_ROUTAGE * 100
+        barres = alt.Chart(d).mark_bar(cornerRadiusEnd=4, size=24).encode(
+            x=alt.X("bon service (%):Q", scale=alt.Scale(domain=[0, 100]), title="Bon service (%)"),
+            y=alt.Y("modèle:N", sort="-x", title=None),
+            color=alt.Color("type:N", scale=alt.Scale(domain=["Modèle entraîné", "LLM"], range=[couleur, "#9CA3AF"]),
+                            legend=alt.Legend(title=None, orient="bottom")),
+            tooltip=[alt.Tooltip("modèle:N"), alt.Tooltip("bon service (%):Q", format=".1f")])
+        valeurs = barres.mark_text(align="left", dx=5, fontWeight="bold").encode(
+            text=alt.Text("bon service (%):Q", format=".1f"), color=alt.value(texte))
+        ligne_plafond = alt.Chart(pd.DataFrame({"x": [plafond_pct]})).mark_rule(
+            strokeDash=[6, 4], strokeWidth=2, color=texte).encode(x="x:Q")
+        etiquette = alt.Chart(pd.DataFrame({"x": [plafond_pct]})).mark_text(
+            align="right", dx=-6, baseline="top", fontWeight="bold", color=texte,
+            text=f"Plafond {pct(config.PLAFOND_ROUTAGE)}").encode(x="x:Q", y=alt.value(4))
+        st.altair_chart((barres + valeurs + ligne_plafond + etiquette).properties(height=60 + 40 * len(d)))
+
         st.success("Pour classer et router, le petit modèle entraîné (CamemBERT) bat les 4 LLM, en quelques "
                    "millisecondes. Les LLM restent utiles pour rédiger la réponse.")
+        with st.expander("Le tableau complet"):
+            st.dataframe(en_pourcent(comp, ["précision catégorie", "précision service"]),
+                         column_config={**POURCENT, "F1 macro catégorie": st.column_config.NumberColumn(format="%.3f"),
+                                        "F1 macro service": st.column_config.NumberColumn(format="%.3f"),
+                                        "ms par message": st.column_config.NumberColumn(format="%.2f")})
 
 # --- LLM en détail ----------------------------------------------------------
 with onglets[1]:

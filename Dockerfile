@@ -18,6 +18,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt
 # par docker-compose.yml, pour voir les fichiers créés par le notebook.
 COPY src/ src/
 COPY app/ app/
+COPY .streamlit/ .streamlit/
 COPY scripts/ scripts/
 
 # "import signalbench" fonctionne sans installer le paquet,
