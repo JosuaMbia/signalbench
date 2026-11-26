@@ -13,7 +13,7 @@ Résultat du banc d'essai (voir reports/resultats.md) :
         -> 3. référentiel des services                    : libellé public + délai
 
 Le classifieur :
-  - CamemBERT si les modèles entraînés à l'étape 6.2 sont dans models/ et que torch est installé ;
+  - CamemBERT si les modèles entraînés à l'étape 6.4 sont dans models/ et que torch est installé ;
   - sinon TF-IDF + régression logistique, réentraîné en une seconde sur messages_train.csv
     (même précision de service que CamemBERT sur notre test : 83 %).
 
@@ -40,7 +40,7 @@ CIBLES = {"categorie": "type", "service": "service"}        # notre nom -> colon
 # 1. Les deux classifieurs possibles (même interface : predire(message) -> dict)
 # ---------------------------------------------------------------------------
 class ClassifieurCamembert:
-    """Les deux CamemBERT fine-tunés à l'étape 6.2 (models/camembert_type, models/camembert_service)."""
+    """Les deux CamemBERT fine-tunés à l'étape 6.4 (models/camembert_type, models/camembert_service)."""
 
     nom = "CamemBERT fine-tuné"
 
@@ -70,7 +70,7 @@ class ClassifieurCamembert:
 
 
 class ClassifieurTfidf:
-    """TF-IDF + régression logistique, entraîné à la volée sur messages_train.csv (étape 6.1)."""
+    """TF-IDF + régression logistique, entraîné à la volée sur messages_train.csv (étape 6.3)."""
 
     nom = "TF-IDF + régression logistique"
 
@@ -81,7 +81,7 @@ class ClassifieurTfidf:
 
         fichier = config.DATA_BENCHMARK / "messages_train.csv"
         if not fichier.exists():
-            raise FileNotFoundError("data/benchmark/messages_train.csv introuvable : lancez l'étape 3 du notebook.")
+            raise FileNotFoundError("data/benchmark/messages_train.csv introuvable : lancez les étapes 6.1 et 6.2 du notebook.")
         train = pd.read_csv(fichier)
         self.modeles = {}
         for cible, colonne in CIBLES.items():

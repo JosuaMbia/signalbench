@@ -164,3 +164,36 @@ def scores_tests_reels(tests: pd.DataFrame) -> pd.DataFrame:
                        "bonne catégorie": (t[col_cat] == t["categorie_vraie"]).mean(),
                        "bon service": (t[col_serv] == t["service_vrai"]).mean()})
     return pd.DataFrame(lignes).set_index("système") if lignes else pd.DataFrame()
+
+
+# ---------------------------------------------------------------------------
+# Carte : les signalements réels par arrondissement et par catégorie
+# ---------------------------------------------------------------------------
+FICHIER_ARRONDISSEMENTS = config.DATA_REFERENCE / "signalements_par_arrondissement.csv"
+GEOJSON_ARRONDISSEMENTS = config.DATA_REFERENCE / "arrondissements.geojson"
+
+
+def signalements_par_arrondissement() -> pd.DataFrame | None:
+    """Nombre de signalements par arrondissement (1 à 20) et par catégorie.
+
+    Calculé une seule fois à partir de data/processed/signalements_2026.parquet (étape 1 du notebook),
+    puis enregistré dans data/reference/signalements_par_arrondissement.csv : ce petit fichier est
+    partagé par Git, la démo fonctionne donc aussi sans les 1,5 million de lignes (Docker, collaborateurs).
+    """
+    if FICHIER_ARRONDISSEMENTS.exists():
+        return pd.read_csv(FICHIER_ARRONDISSEMENTS)
+    parquet = config.DATA_PROCESSED / "signalements_2026.parquet"
+    if not parquet.exists():
+        return None
+    try:
+        df = pd.read_parquet(parquet, columns=["type", "arrondissement"])
+    except Exception:                                       # pyarrow absent, fichier illisible...
+        return None
+    arr = pd.to_numeric(df["arrondissement"], errors="coerce")
+    arr = arr.where(arr <= 20, arr % 100)                   # 75011 -> 11, au cas où
+    df = df.assign(arrondissement=arr)
+    df = df[df["arrondissement"].between(1, 20)]
+    agg = df.groupby(["arrondissement", "type"]).size().rename("signalements").reset_index()
+    agg["arrondissement"] = agg["arrondissement"].astype(int)
+    agg.to_csv(FICHIER_ARRONDISSEMENTS, index=False)
+    return agg

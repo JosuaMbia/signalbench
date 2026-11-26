@@ -3,6 +3,7 @@
 # par message sans carte graphique). L'entraînement reste dans l'environnement uv, sur le Mac.
 --extra-index-url https://download.pytorch.org/whl/cpu
 streamlit>=1.36
+segno>=1.6                # QR code du mode soutenance (page Test réel)
 requests>=2.31
 pandas>=2.2
 scikit-learn>=1.4
