@@ -8,7 +8,7 @@ Ce document explique comment lancer les services du projet sur sa machine, à qu
 |---|---|---|
 | **PostgreSQL 16** | Base `signalbench` (copie interrogeable des résultats) et base `mlflow` (mémoire du serveur MLflow) | `127.0.0.1:5435` |
 | **MLflow 3.18** | Suivi des expériences : un « run » par modèle évalué, comparables dans une interface web | http://127.0.0.1:5050 |
-| **Démo Streamlit** | Trois pages : Chatbot (CamemBERT + LLM rédacteur), Benchmark, Test réel | http://127.0.0.1:8501 |
+| **Démo Streamlit** | Cinq pages : Accueil, Chatbot (habitant et mairie), Duel, Benchmark, Test réel | http://127.0.0.1:8501 |
 | **Ollama** | Les LLM. **Hors Docker**, installé sur la machine | `localhost:11434` |
 
 ```mermaid
@@ -102,13 +102,15 @@ suivi.enregistrer_run(
 )
 ```
 
-## La démo Streamlit : trois pages
+## La démo Streamlit : cinq pages
 
 Lancement dans Docker (tâche « Infra : démarrer ») puis http://127.0.0.1:8501, ou sans Docker avec la tâche « Démo : lancer sans Docker » (`uv run streamlit run app/demo_chatbot.py`). Ollama doit être lancé sur la machine.
 
 | Page | Fichier | Contenu |
 |---|---|---|
-| **Chatbot** | `app/vues/chatbot.py` | L'architecture recommandée en direct : CamemBERT donne la catégorie et le service (avec sa confiance), le référentiel donne le délai, le LLM rédacteur (`MODELE_REDACTEUR`, Mistral Small 3.2) écrit la réponse. Un second mode fait tout faire à un seul LLM, pour comparer. |
+| **Accueil** | `app/vues/accueil.py` | Le projet en un coup d'œil : les chiffres clés (lus dans `comparaison_finale.csv`) et le schéma de l'architecture recommandée. |
+| **Chatbot** | `app/vues/chatbot.py` | Deux écrans : à gauche la conversation de l'habitant, à droite le tableau de bord de l'agent de la mairie (catégorie et service avec leur confiance, urgence, délai, temps de chaque étape). Réglages dans la barre latérale : architecture recommandée (CamemBERT + LLM rédacteur) ou un seul LLM. |
+| **Duel** | `app/vues/duel.py` | Le même message envoyé en parallèle aux deux architectures, avec chronomètres. Avec un message du jeu de test, la page indique qui a la bonne catégorie et le bon service. |
 | **Benchmark** | `app/vues/benchmark.py` | Les résultats du banc d'essai recalculés à partir des CSV : synthèse avec le plafond du routage, LLM en détail, robustesse, qualité des réponses, coût, et un explorateur des messages mal classés. |
 | **Test réel** | `app/vues/test_reel.py` | De vraies personnes écrivent un signalement et corrigent le chatbot. Chaque test est ajouté à `data/benchmark/tests_reels.csv`, copié dans PostgreSQL par `scripts/charger_base.py` comme les autres CSV. |
 
@@ -311,7 +313,7 @@ erDiagram
 | `src/signalbench/suivi.py` | Envoi des résultats à MLflow |
 | `src/signalbench/classifieur.py` | Architecture recommandée : CamemBERT (ou TF-IDF) + LLM rédacteur + référentiel |
 | `src/signalbench/resultats.py` | Calcul des résultats pour la page Benchmark, enregistrement des tests réels |
-| `app/demo_chatbot.py`, `app/vues/` | La démo Streamlit et ses trois pages |
+| `app/demo_chatbot.py`, `app/vues/` | La démo Streamlit et ses cinq pages |
 | `src/signalbench/base.py` | Chargement des CSV dans PostgreSQL, vue de synthèse, requêtes |
 | `scripts/verifier_infra.py`, `charger_base.py`, `journaliser_mlflow.py` | Les trois commandes du quotidien |
 

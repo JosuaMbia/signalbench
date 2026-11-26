@@ -21,18 +21,21 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-st.set_page_config(page_title="SignalBench", page_icon="📡", layout="wide")
+APP = Path(__file__).resolve().parent
+st.set_page_config(page_title="SignalBench", page_icon=str(APP / "static" / "logo_icone.png"), layout="wide")
 
 from interface import ArretPage, bandeau, barre_laterale, pied_de_page, style_global   # noqa: E402  (app/ est dans le chemin)
 
-page = st.navigation([
+pages = [
     st.Page("vues/accueil.py", title="Accueil", icon="🏛️", default=True),
     st.Page("vues/chatbot.py", title="Chatbot", icon="💬"),
     st.Page("vues/duel.py", title="Duel", icon="⚡"),
     st.Page("vues/benchmark.py", title="Benchmark", icon="📊"),
     st.Page("vues/test_reel.py", title="Test réel", icon="🧪"),
-])
-barre_laterale()
+]
+# Menu automatique masqué : la barre latérale affiche le logo en haut, puis son propre menu (interface.py).
+page = st.navigation(pages, position="hidden")
+barre_laterale(pages)
 
 style_global()
 bandeau()

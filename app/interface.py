@@ -16,6 +16,9 @@ LEGENDE = "SignalBench : Projet Demo Day, Jedha AI Fullstack, données Dans Ma R
 GITHUB = "https://github.com/Melk-cmd/signalbench"
 MLFLOW = "http://127.0.0.1:5050"
 DOSSIER_AVATARS = Path(__file__).parent / "static" / "avatars"
+LOGO = Path(__file__).parent / "static" / "logo.png"              # logo rond, fond transparent
+LOGO_ICONE = Path(__file__).parent / "static" / "logo_icone.png"  # même logo en 128 px (onglet du navigateur)
+LOGO_BANDEAU = Path(__file__).parent / "static" / "logo_bandeau.png"  # même logo en 180 px (léger, à côté du titre)
 # Les concepteurs, dans l'ordre d'affichage. Sans photo dans app/static/avatars/, on affiche l'initiale.
 CONCEPTEURS = [("Matthieu", "matthieu.jpg"), ("Mounir", None), ("Josua", "josua.jpg"), ("Kamel", "kamel.jpg")]
 
@@ -59,13 +62,18 @@ def style_global():
         st.markdown(CSS_DEGRADE, unsafe_allow_html=True)
 
 
+@lru_cache(maxsize=None)
+def _image_base64(chemin: Path) -> str:
+    return base64.b64encode(chemin.read_bytes()).decode() if chemin.exists() else ""
+
+
 def bandeau():
-    """Le nom du projet, centré en haut de chaque page, dans la couleur principale du thème."""
+    """Le nom du projet, centré en haut de chaque page (le logo est en haut de la barre latérale)."""
     couleur = st.get_option("theme.primaryColor") or "#BF782B"
     st.markdown(
         f"<div style='display:flex;flex-direction:column;align-items:center;text-align:center;"
         f"gap:2px;margin:-0.5rem 0 1.2rem'>"
-        f"<span style='font-size:2.6rem;font-weight:800;letter-spacing:-0.5px;color:{couleur}'>📡 {NOM_PROJET}</span>"
+        f"<span style='font-size:2.6rem;font-weight:800;letter-spacing:-0.5px;color:{couleur}'>{NOM_PROJET}</span>"
         f"<span style='font-size:1rem;opacity:0.75'>{ACCROCHE}</span></div>",
         unsafe_allow_html=True)
 
@@ -89,10 +97,17 @@ def etat_classifieur() -> tuple[bool, str]:
     return pret, "CamemBERT fine-tuné" if pret else "TF-IDF (CamemBERT absent)"
 
 
-def barre_laterale():
-    """Réglages partagés par toutes les pages : lus avec reglage("mode"), reglage("modele")..."""
+def barre_laterale(pages: list):
+    """Logo, menu des pages, puis réglages partagés par toutes les pages (lus avec reglage("mode")...)."""
     modeles = list(config.MODELES_COMPARES)
     with st.sidebar:
+        if LOGO.exists():
+            _, milieu, _ = st.columns([1, 6, 1])
+            milieu.image(str(LOGO))
+        for page in pages:
+            st.page_link(page)
+
+        st.divider()
         st.markdown("### ⚙️ Réglages de la démo")
         st.segmented_control("Fonctionnement du chatbot", [ARCHI, LLM_SEUL], default=ARCHI, key="reglage_mode",
                              help="Architecture recommandée : CamemBERT classe, le référentiel donne le délai, "
