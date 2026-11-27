@@ -7,6 +7,8 @@ Application SignalBench : la démo de la soutenance, en cinq pages.
   - Duel       : le même message traité en parallèle par l'architecture recommandée
                  et par un seul LLM, chronomètre en main ;
   - Benchmark  : les résultats du banc d'essai, interactifs ;
+  - Architecture : le schéma interactif du parcours de la donnée ;
+  - Mots       : le nuage des mots des signalements, filtrable (catégorie, objets, saison, arrondissement) ;
   - Test réel  : de vraies personnes écrivent un signalement et corrigent le chatbot.
                  Les tests sont enregistrés dans data/benchmark/tests_reels.csv.
 
@@ -31,6 +33,8 @@ pages = [
     st.Page("vues/chatbot.py", title="Chatbot", icon="💬"),
     st.Page("vues/duel.py", title="Duel", icon="⚡"),
     st.Page("vues/benchmark.py", title="Benchmark", icon="📊"),
+    st.Page("vues/mots.py", title="Mots", icon="☁️"),
+    st.Page("vues/architecture.py", title="Architecture", icon="🗺️"),
     st.Page("vues/test_reel.py", title="Test réel", icon="🧪"),
 ]
 # Menu automatique masqué : la barre latérale affiche le logo en haut, puis son propre menu (interface.py).
