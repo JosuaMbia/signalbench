@@ -197,3 +197,36 @@ def signalements_par_arrondissement() -> pd.DataFrame | None:
     agg["arrondissement"] = agg["arrondissement"].astype(int)
     agg.to_csv(FICHIER_ARRONDISSEMENTS, index=False)
     return agg
+
+
+# ---------------------------------------------------------------------------
+# Nuage de mots : les signalements par sous-catégorie, arrondissement et mois
+# ---------------------------------------------------------------------------
+FICHIER_SOUSTYPES = config.DATA_REFERENCE / "signalements_par_soustype.csv.gz"
+
+
+def signalements_par_soustype() -> pd.DataFrame | None:
+    """Nombre de signalements par arrondissement (1 à 20), catégorie, sous-catégorie et mois (« 2025-06 »).
+
+    Même principe que la carte : calculé une seule fois à partir de data/processed/signalements_2026.parquet
+    (étape 1 du notebook), puis enregistré compressé dans data/reference/ (environ 300 Ko, partagé par Git).
+    Sert à la page « Mots » de la démo (nuage de mots filtrable).
+    """
+    if FICHIER_SOUSTYPES.exists():
+        return pd.read_csv(FICHIER_SOUSTYPES)
+    parquet = config.DATA_PROCESSED / "signalements_2026.parquet"
+    if not parquet.exists():
+        return None
+    try:
+        df = pd.read_parquet(parquet, columns=["type", "soustype", "arrondissement", "mois"])
+    except Exception:                                       # pyarrow absent, fichier illisible...
+        return None
+    arr = pd.to_numeric(df["arrondissement"], errors="coerce")
+    arr = arr.where(arr <= 20, arr % 100)                   # 75011 -> 11, au cas où
+    df = df.assign(arrondissement=arr)
+    df = df[df["arrondissement"].between(1, 20)]
+    agg = (df.groupby(["arrondissement", "type", "soustype", "mois"]).size()
+             .rename("signalements").reset_index())
+    agg["arrondissement"] = agg["arrondissement"].astype(int)
+    agg.to_csv(FICHIER_SOUSTYPES, index=False)              # .gz : compressé automatiquement
+    return agg
