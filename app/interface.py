@@ -20,7 +20,7 @@ LOGO = Path(__file__).parent / "static" / "logo.png"              # logo rond, f
 LOGO_ICONE = Path(__file__).parent / "static" / "logo_icone.png"  # même logo en 128 px (onglet du navigateur)
 LOGO_BANDEAU = Path(__file__).parent / "static" / "logo_bandeau.png"  # même logo en 180 px (léger, à côté du titre)
 # Les concepteurs, dans l'ordre d'affichage. Sans photo dans app/static/avatars/, on affiche l'initiale.
-CONCEPTEURS = [("Matthieu", "matthieu.jpg"), ("Mounir", None), ("Josua", "josua.jpg"), ("Kamel", "kamel.jpg")]
+CONCEPTEURS = [("Mathieu", "mathieu.jpg"), ("Mounir", None), ("Josua", "josua.jpg"), ("Kamel", "kamel.jpg")]
 
 ARCHI = "Architecture recommandée"
 LLM_SEUL = "Un seul LLM"
