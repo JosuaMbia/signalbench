@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 740" font-family="Arial, Helvetica, sans-serif" role="img">
+<title>Architecture du projet SignalBench</title>
+<desc>Les données Dans Ma Rue traversent six étapes du notebook sur la machine, avec des appels aux LLM locaux d'Ollama. Les fichiers CSV produits alimentent PostgreSQL et MLflow, qui tournent dans Docker avec la démo Streamlit.</desc>
+<defs>
+  <marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#3d4852"/></marker>
+  <style>
+    .zone{fill:#fafbfc;stroke:#9aa5b1;stroke-width:1.2;stroke-dasharray:6 4}
+    .sous{fill:none;stroke:#9aa5b1;stroke-width:1;stroke-dasharray:3 3}
+    .zt{font-size:13px;font-weight:bold;fill:#3d4852}
+    .st{font-size:11px;font-weight:bold;fill:#52606d}
+    .tr{fill:#E6F1FB;stroke:#185FA5;stroke-width:1.2}
+    .do{fill:#FAEEDA;stroke:#854F0B;stroke-width:1.2}
+    .ia{fill:#EEEDFE;stroke:#534AB7;stroke-width:1.2}
+    .dk{fill:#E1F5EE;stroke:#0F6E56;stroke-width:1.2}
+    .ex{fill:#F1EFE8;stroke:#5F5E5A;stroke-width:1.2}
+    .h{font-size:12px;font-weight:bold;fill:#1f2933;text-anchor:middle}
+    .s{font-size:10.5px;fill:#323f4b;text-anchor:middle}
+    .l{font-size:10px;fill:#3d4852}
+    .a{fill:none;stroke:#3d4852;stroke-width:1.3}
+  </style>
+</defs>
+<rect x="0" y="0" width="1400" height="740" fill="#ffffff"/>
+
+<rect class="zone" x="190" y="40" width="840" height="650" rx="10"/>
+<text class="zt" x="205" y="62">Machine de chaque membre · VS Code · Jupyter · Python 3.11 (uv)</text>
+
+<rect class="zone" x="1060" y="130" width="325" height="420" rx="10"/>
+<text class="zt" x="1073" y="151">Docker Compose · 3 conteneurs</text>
+
+<rect class="sous" x="465" y="76" width="415" height="128" rx="8"/>
+<text class="st" x="476" y="94">Ollama · LLM hébergés en local</text>
+
+<rect class="sous" x="465" y="428" width="550" height="106" rx="8"/>
+<text class="st" x="474" y="446" style="font-size:10.5px">data/benchmark</text>
+<text class="st" x="572" y="446" style="font-size:10.5px">CSV partagés par Git</text>
+
+<rect class="ex" x="20" y="280" width="150" height="74" rx="6"/>
+<text class="h" x="95" y="302">data.gouv.fr</text>
+<text class="s" x="95" y="319">Dans Ma Rue · CSV</text>
+<text class="s" x="95" y="336">licence ODbL</text>
+
+<rect class="ia" x="475" y="106" width="125" height="88" rx="6"/>
+<text class="h" x="537" y="130">Générateur</text>
+<text class="s" x="537" y="150">Qwen 3.5 9B</text>
+<text class="s" x="537" y="166">écrit les messages</text>
+
+<rect class="ia" x="610" y="106" width="125" height="88" rx="6"/>
+<text class="h" x="672" y="123">4 LLM comparés</text>
+<text class="s" x="672" y="140">Mistral Small 3.2</text>
+<text class="s" x="672" y="154">gpt-oss 20B</text>
+<text class="s" x="672" y="168">Gemma 4 12B</text>
+<text class="s" x="672" y="182">Llama 3.1 8B</text>
+
+<rect class="ia" x="745" y="106" width="125" height="88" rx="6"/>
+<text class="h" x="807" y="130">Juge</text>
+<text class="s" x="807" y="150">Qwen 3.6 27B</text>
+<text class="s" x="807" y="166">note les réponses</text>
+
+<rect class="do" x="895" y="110" width="115" height="80" rx="6"/>
+<text class="h" x="952" y="138">models/</text>
+<text class="s" x="952" y="156">CamemBERT</text>
+<text class="s" x="952" y="171">entraîné</text>
+
+<rect class="tr" x="205" y="280" width="125" height="74" rx="6"/>
+<text class="h" x="267" y="302">Étape 1</text>
+<text class="s" x="267" y="319">Nettoyage</text>
+<text class="s" x="267" y="336">Jupyter · pandas</text>
+
+<rect class="tr" x="340" y="280" width="125" height="74" rx="6"/>
+<text class="h" x="402" y="302">Étape 2</text>
+<text class="s" x="402" y="319">Grille de référence</text>
+<text class="s" x="402" y="336">pandas</text>
+
+<rect class="tr" x="475" y="280" width="125" height="74" rx="6"/>
+<text class="h" x="537" y="302">Étape 3</text>
+<text class="s" x="537" y="319">Messages d'habitants</text>
+<text class="s" x="537" y="336">génération</text>
+
+<rect class="tr" x="610" y="280" width="125" height="74" rx="6"/>
+<text class="h" x="672" y="302">Étape 4</text>
+<text class="s" x="672" y="319">Banc d'essai</text>
+<text class="s" x="672" y="336">chatbot.py · requests</text>
+
+<rect class="tr" x="745" y="280" width="125" height="74" rx="6"/>
+<text class="h" x="807" y="302">Étape 5</text>
+<text class="s" x="807" y="319">Évaluation</text>
+<text class="s" x="807" y="336">scikit-learn · F1 macro</text>
+
+<rect class="tr" x="880" y="280" width="125" height="74" rx="6"/>
+<text class="h" x="942" y="298">Étape 6</text>
+<text class="s" x="942" y="313">Entraînement</text>
+<text class="s" x="942" y="328">TF-IDF · CamemBERT</text>
+<text class="s" x="942" y="343">PyTorch · Transformers</text>
+
+<rect class="do" x="205" y="456" width="125" height="64" rx="6"/>
+<text class="h" x="267" y="476">data/processed</text>
+<text class="s" x="267" y="493">signalements nettoyés</text>
+<text class="s" x="267" y="508">Parquet</text>
+
+<rect class="do" x="340" y="456" width="125" height="64" rx="6"/>
+<text class="h" x="402" y="476">data/reference</text>
+<text class="s" x="402" y="493">grille, fiches, délais</text>
+<text class="s" x="402" y="508">JSON · CSV</text>
+
+<rect class="do" x="475" y="456" width="125" height="64" rx="6"/>
+<text class="h" x="537" y="476">messages_test</text>
+<text class="h" x="537" y="492">messages_train</text>
+<text class="s" x="537" y="508">messages générés</text>
+
+<rect class="do" x="610" y="456" width="125" height="64" rx="6"/>
+<text class="h" x="672" y="480">journal_llm</text>
+<text class="s" x="672" y="499">réponses des 4 LLM</text>
+
+<rect class="do" x="745" y="456" width="125" height="64" rx="6"/>
+<text class="h" x="807" y="480">notes_juge</text>
+<text class="s" x="807" y="499">notes sur 5</text>
+
+<rect class="do" x="880" y="456" width="125" height="64" rx="6"/>
+<text class="h" x="942" y="480">comparaison_finale</text>
+<text class="s" x="942" y="499">LLM contre entraînés</text>
+
+<rect class="ex" x="420" y="610" width="160" height="60" rx="6"/>
+<text class="h" x="500" y="635">GitHub</text>
+<text class="s" x="500" y="653">code · docs · data/benchmark</text>
+
+<rect class="tr" x="700" y="610" width="305" height="60" rx="6"/>
+<text class="h" x="852" y="629">Scripts Python</text>
+<text class="s" x="852" y="646">charger_base.py : tables SQL dans PostgreSQL</text>
+<text class="s" x="852" y="661">journaliser_mlflow.py : runs dans MLflow</text>
+
+<rect class="ex" x="1150" y="50" width="145" height="44" rx="22"/>
+<text class="h" x="1222" y="77">Riverain / jury</text>
+
+<rect class="dk" x="1075" y="162" width="295" height="62" rx="6"/>
+<text class="h" x="1222" y="188">Démo Streamlit</text>
+<text class="s" x="1222" y="207">chatbot.py · lit data/reference</text>
+
+<rect class="dk" x="1075" y="285" width="150" height="62" rx="6"/>
+<text class="h" x="1150" y="311">Serveur MLflow 3.18</text>
+<text class="s" x="1150" y="330">suivi des expériences</text>
+
+<rect class="do" x="1255" y="285" width="115" height="62" rx="6"/>
+<text class="h" x="1312" y="311">Volume Docker</text>
+<text class="s" x="1312" y="330">mlflow_artifacts</text>
+
+<rect class="dk" x="1075" y="440" width="295" height="84" rx="6"/>
+<text class="h" x="1222" y="464">PostgreSQL 16</text>
+<text class="s" x="1222" y="484">base signalbench : tables du projet</text>
+<text class="s" x="1222" y="501">base mlflow : paramètres et métriques des runs</text>
+
+<path class="a" d="M170 317H204" marker-end="url(#fl)"/>
+
+<path class="a" d="M293 354V455" marker-end="url(#fl)"/>
+<path class="a" d="M428 354V455" marker-end="url(#fl)"/>
+<path class="a" d="M563 354V455" marker-end="url(#fl)"/>
+<path class="a" d="M698 354V455" marker-end="url(#fl)"/>
+<path class="a" d="M833 354V455" marker-end="url(#fl)"/>
+<path class="a" d="M968 354V455" marker-end="url(#fl)"/>
+
+<path class="a" d="M330 488H335V380H370V355" marker-end="url(#fl)"/>
+<path class="a" d="M335 404H505V355" marker-end="url(#fl)"/>
+<circle cx="335" cy="404" r="2.6" fill="#3d4852"/>
+<path class="a" d="M450 456V416H640V355" marker-end="url(#fl)"/>
+<path class="a" d="M600 488H605V380H665V355" marker-end="url(#fl)"/>
+<path class="a" d="M735 488H740V380H775V355" marker-end="url(#fl)"/>
+<path class="a" d="M570 520V548H1020V317H1006" marker-end="url(#fl)"/>
+
+<path class="a" d="M520 280V195" marker-end="url(#fl)"/>
+<path class="a" d="M555 194V279" marker-end="url(#fl)"/>
+<text class="l" x="515" y="232" text-anchor="end">consigne</text>
+<text class="l" x="560" y="252">message généré</text>
+
+<path class="a" d="M655 280V195" marker-end="url(#fl)"/>
+<path class="a" d="M690 194V279" marker-end="url(#fl)"/>
+<text class="l" x="650" y="232" text-anchor="end">message + grille</text>
+<text class="l" x="695" y="252">réponse JSON</text>
+
+<path class="a" d="M790 280V195" marker-end="url(#fl)"/>
+<path class="a" d="M825 194V279" marker-end="url(#fl)"/>
+<text class="l" x="785" y="232" text-anchor="end">réponse à noter</text>
+<text class="l" x="830" y="252">notes</text>
+
+<path class="a" d="M942 280V191" marker-end="url(#fl)"/>
+
+<path class="a" d="M1075 193H1046V68H672V105" marker-start="url(#fl)" marker-end="url(#fl)"/>
+<text class="l" x="860" y="60" text-anchor="middle">message du riverain ↔ réponse JSON du LLM</text>
+
+<path class="a" d="M1222 95V161" marker-start="url(#fl)" marker-end="url(#fl)"/>
+<text class="l" x="1230" y="119">message ↔ réponse + délai</text>
+
+<path class="a" d="M500 535V609" marker-start="url(#fl)" marker-end="url(#fl)"/>
+<text class="l" x="508" y="584">git push / pull</text>
+
+<path class="a" d="M855 534V609" marker-end="url(#fl)"/>
+<text class="l" x="863" y="584">lecture des CSV</text>
+
+<path class="a" d="M1005 630H1042V316H1074" marker-end="url(#fl)"/>
+<path class="a" d="M1005 650H1052V482H1074" marker-end="url(#fl)"/>
+
+<path class="a" d="M1150 347V439" marker-end="url(#fl)"/>
+<text class="l" x="1158" y="397">paramètres, métriques</text>
+<path class="a" d="M1225 316H1254" marker-end="url(#fl)"/>
+<text class="l" x="1240" y="364" text-anchor="middle">fichiers joints</text>
+
+<rect class="tr" x="190" y="706" width="16" height="12" rx="2"/><text class="l" x="212" y="716">Traitement (code Python)</text>
+<rect class="do" x="360" y="706" width="16" height="12" rx="2"/><text class="l" x="382" y="716">Données stockées</text>
+<rect class="ia" x="495" y="706" width="16" height="12" rx="2"/><text class="l" x="517" y="716">Modèle de langage (Ollama)</text>
+<rect class="dk" x="680" y="706" width="16" height="12" rx="2"/><text class="l" x="702" y="716">Service dans Docker</text>
+<rect class="ex" x="825" y="706" width="16" height="12" rx="2"/><text class="l" x="847" y="716">Extérieur au projet</text>
+<path class="a" d="M970 712H1010" marker-end="url(#fl)"/><text class="l" x="1018" y="716">Sens de circulation des données</text>
+</svg>

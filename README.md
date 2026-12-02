@@ -6,7 +6,52 @@ SignalBench est un banc d'essai de chatbots pour les mairies. Un riverain signal
 
 Le projet compare **4 LLM open source hébergés en local** (avec Ollama) et **un modèle spécialisé entraîné par l'équipe** (CamemBERT), sur des signalements réels de la Ville de Paris.
 
-> Projet de certification **Architecte en Intelligence Artificielle** · Jedha
+> Projet de certification **Architecte en Intelligence Artificielle** · Jedha · projet d'équipe (4 personnes)
+
+---
+
+## En 30 secondes
+
+| | |
+|---|---|
+| **Le problème** | Paris reçoit environ 78 000 signalements d'habitants par mois (Dans Ma Rue). Il faut les classer, les envoyer au bon service et répondre à l'habitant. |
+| **Ce qu'on a comparé** | 4 LLM open source hébergés en local (Mistral Small 3.2, gpt-oss 20B, Gemma 4, Llama 3.1 8B) et 2 modèles entraînés par l'équipe (TF-IDF, CamemBERT). |
+| **Le résultat** | CamemBERT classe mieux que le meilleur LLM (93,3 % contre 88,7 %), route mieux (83,1 % contre 70,8 %) et répond en 5 ms au lieu de 5 s. |
+| **La recommandation** | Une architecture hybride : CamemBERT classe et route, un LLM local rédige la réponse. Aucune donnée ne sort de la mairie, aucun coût par appel. |
+| **La pile technique** | Python 3.11 · Ollama · Hugging Face Transformers · scikit-learn · PostgreSQL 16 · MLflow 3 · Docker Compose · Streamlit · uv |
+
+## Ma contribution : l'infrastructure
+
+J'ai conçu et livré l'infrastructure du projet ([commit d'origine](https://github.com/JosuaMbia/signalbench/commit/e936430)) : n'importe quel membre de l'équipe lance tous les services avec **une seule commande**, depuis VS Code.
+
+- **Docker Compose, trois conteneurs** : PostgreSQL, serveur MLflow, démo Streamlit. Ordre de démarrage garanti par des *healthchecks*, données conservées dans des volumes, ports ouverts sur la machine uniquement.
+- **PostgreSQL** : les résultats du banc d'essai deviennent 11 tables interrogeables en SQL, avec une vue `v_scores_llm` qui recalcule le classement des modèles et retrouve les chiffres du notebook.
+- **MLflow** : un *run* par modèle évalué (paramètres, scores, fichiers), sans doublon quand on relance l'envoi.
+- **Outillage** : tâches VS Code (démarrer, arrêter, vérifier, charger la base), script de contrôle des services, configuration par fichier `.env`.
+- **Documentation** : [`docs/infrastructure.md`](docs/infrastructure.md), avec le mode d'emploi, les choix techniques, les limites et le dépannage.
+
+Les fichiers à lire en priorité : [`docker-compose.yml`](docker-compose.yml), [`src/signalbench/base.py`](src/signalbench/base.py), [`src/signalbench/suivi.py`](src/signalbench/suivi.py), [`scripts/verifier_infra.py`](scripts/verifier_infra.py).
+
+**Pourquoi tout en local ?** Les messages d'habitants sont des données personnelles : dans un déploiement réel, elles restent chez la mairie. Et les modèles tournent sur la machine, sans GPU loué à l'heure dans le cloud.
+
+![Architecture du projet : du jeu de données Dans Ma Rue aux services Docker](docs/architecture_projet.svg)
+
+## Résultats
+
+Mesurés sur les mêmes 284 messages de test. Détail et méthode : [`reports/resultats.md`](reports/resultats.md).
+
+| Modèle | Précision catégorie | Précision service | Temps par message |
+|---|---|---|---|
+| **CamemBERT (entraîné par l'équipe)** | **93,3 %** | **83,1 %** | 5 ms |
+| TF-IDF + régression logistique | 91,2 % | **83,1 %** | moins de 1 ms |
+| Mistral Small 3.2 | 88,7 % | 63,7 % | 4,8 s |
+| Gemma 4 | 88,0 % | 69,4 % | 8,0 s |
+| gpt-oss 20B | 84,2 % | 70,8 % | 5,5 s |
+| Llama 3.1 8B | 62,3 % | 68,0 % | 1,7 s |
+
+Les quatre LLM rédigent en revanche des réponses de très bonne qualité (4,93 à 5,00 sur 5 d'après un LLM juge, vérifié à la main) : c'est pour cela que l'architecture recommandée leur confie la rédaction, et le tri à CamemBERT.
+
+> Ce dépôt est ma copie personnelle du projet d'équipe, publiée avec l'accord de l'équipe.
 
 ---
 
@@ -16,18 +61,6 @@ Le projet compare **4 LLM open source hébergés en local** (avec Ollama) et **u
 2. **Lequel répond le mieux** au riverain (politesse, fidélité, sans rien inventer) ?
 3. Un **petit modèle spécialisé** (CamemBERT, 110 millions de paramètres) peut-il trier aussi bien qu'un LLM, plus vite ?
 4. **Bonus** : combien coûteraient ces modèles via une API payante ?
-
-## Résultats
-
-> À compléter à la fin de l'étape 8 (voir `reports/resultats.md`).
-
-| Modèle | F1 macro catégorie | Précision service | Note du juge (/5) | Temps de réponse |
-|---|---|---|---|---|
-| Mistral Small 3.2 | | | | |
-| gpt-oss 20B | | | | |
-| Gemma 4 12B | | | | |
-| Llama 3.1 8B | | | | |
-| CamemBERT (entraîné) | | | non applicable | |
 
 ---
 
@@ -196,4 +229,4 @@ Chaque étape correspond à une partie du notebook et à un journal dans `docs/e
 
 ## Équipe
 
-À compléter.
+Kamel, Mathieu, Mounir et Josua (infrastructure : Docker, PostgreSQL, MLflow).
